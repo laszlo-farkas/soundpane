@@ -1,0 +1,45 @@
+# SoundPane
+
+SoundPane is a menu bar app for macOS 14.2 and later. It sets a volume for each app that is playing audio, and it can send that app to a different output device. System volume stays where it is: Spotify can stay at 40% on the speakers while a Zoom call stays at 100% on headphones.
+
+It does this with Core Audio process taps. There is no kernel extension, no virtual audio device, and no extra driver. For an app you have adjusted, SoundPane taps that app's output, silences the original while the tap is playing, applies your volume, and plays the result on the device you picked. At 100%, unmuted, on the system output, the app is left alone.
+
+## Run
+
+Open `apps/soundpane/SoundPane.xcodeproj` and run the **SoundPane** scheme. The first time an adjusted app plays, macOS asks for permission to capture system audio. Allow SoundPane under **System Settings › Privacy & Security › System Audio Recording Only**. The name of that pane can vary slightly by macOS version. Audio is not recorded or saved.
+
+SoundPane has no Dock icon. The speaker in the menu bar opens the panel. Quit is at the bottom of the panel.
+
+```bash
+cd apps/soundpane
+xcodebuild -project SoundPane.xcodeproj -scheme SoundPane -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO
+```
+
+The **SoundPane** scheme is the one to run. It is not sandboxed. **SoundPane Sandboxed** is the same app with the App Sandbox and the audio-input entitlement, for a Mac App Store-shaped build. CI builds that scheme as well as testing SoundPane. The choice is explained in `DECISIONS.md`.
+
+Logs from the audio engine use the subsystem `com.laszlofarkas.soundpane` in Console.
+
+## What the panel does
+
+- Apps that are playing, and apps that played in the last three minutes, are listed.
+- Each row has a volume slider (0–100%), a mute button, and an output picker. **System Output** follows the current default device.
+- Settings are stored in UserDefaults by the parent app's bundle ID. Chrome helpers and Safari's WebKit processes are saved as Chrome and Safari. A tool with no bundle ID is stored as `exec:` plus its executable name.
+- The saved volume, mute, and device are applied again when that app plays. If the device is unplugged, SoundPane uses the system output and moves back when the device returns.
+- **Reset All to System Volume** clears every saved volume, mute, and output choice.
+
+## Manual test
+
+This was not run on a Mac with audio hardware. CI compiles the app and runs the unit tests only.
+
+Run the **SoundPane** scheme on macOS 14.2 or later, signed as you ship it. Confirm the menu-bar speaker, no Dock icon, and no microphone prompt. Use two sources (Music or Spotify, and a Zoom or Teams call) plus a Chrome or Safari video. Repeat the routing cases on built-in speakers and on a duplex headset (AirPods or a USB headset with a mic).
+
+1. At 100%, unmuted, system output: one source only, no second copy, and the other source is unchanged. System volume is never moved.
+2. Music at 40% on speakers, call at 100% on the headset. Each is only on its own device. Drag the slider; it should ramp, not click, and the menu should stay responsive.
+3. Mute and unmute. Mute must be silence, not a second full-volume copy. Unmute returns to 40%.
+4. Chrome and Safari: one row named for the app, not "Helper" or "WebKit". Its slider moves the video. Quit and relaunch the browser; the saved level returns. Same for Zoom if the call audio is a helper.
+5. Unplug the headset mid-audio. Audio falls back within a second, the saved device name stays, and the row says so. Plug it back; audio returns to the headset. Force-quit the headset's Bluetooth radio the same way and confirm the main thread does not beachball.
+6. Switch the headset between 44.1 kHz and 48 kHz, and switch the system default output while a custom level is active. Pitch stays correct, and an untapped app keeps playing.
+7. Sleep for at least a minute with a custom level active, including while Bluetooth is connected. Wake, unlock, and wait 10 seconds. Audio, level, and device match what you set. Immediately sleep again and wake again. Nothing stays silent.
+8. Deny System Audio Recording, then allow it. The app must keep playing at the original level while denied, and the slider must apply after Allow without a relaunch. A failed tap must never be the only copy.
+9. Quit from the panel. Every app returns to full system output immediately. Force-quit SoundPane from Activity Monitor and confirm the same. Reset All clears volume, mute, and device together.
+10. Leave two adjusted apps running for several minutes. Activity Monitor: SoundPane should sit well under a few percent CPU with the panel closed, and at about zero extra CPU when every app is at passthrough. No fan spin, no coreaudiod overload, no dropouts when a third untapped app plays.

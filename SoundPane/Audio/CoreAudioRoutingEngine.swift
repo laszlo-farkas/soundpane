@@ -1,0 +1,411 @@
+import AudioToolbox
+import CoreAudio
+import Foundation
+import os
+
+/// One process tap per configured app: mute the original stream, apply gain, and play it on the chosen output.
+/// The tap is read through a private aggregate whose clock master is that output device. No virtual driver is installed.
+final class CoreAudioRoutingEngine: AudioRoutingEngine {
+    private let logger = Logger(subsystem: SoundPaneIdentity.bundleID, category: "engine")
+    private var live: [String: LiveRoute] = [:]
+    private(set) var statusMessage: String?
+    var onDevicePropertiesChanged: (() -> Void)?
+
+    func sync(routes: [RouteRequest]) -> Set<String> {
+        let wanted = Set(routes.map(\.bundleID))
+        for bundleID in live.keys where !wanted.contains(bundleID) {
+            stop(bundleID)
+        }
+
+        var messages: [String] = []
+        var started = Set<String>()
+        for request in routes {
+            if let existing = live[request.bundleID], existing.matches(request) {
+                existing.setGain(request.gain)
+                started.insert(request.bundleID)
+                continue
+            }
+            stop(request.bundleID)
+            if live[request.bundleID] != nil {
+                messages.append("\(request.bundleID): The previous route is still releasing.")
+                continue
+            }
+            do {
+                let route = try LiveRoute(request, logger: logger) { [weak self] in
+                    self?.onDevicePropertiesChanged?()
+                }
+                live[request.bundleID] = route
+                started.insert(request.bundleID)
+            } catch let failure as EngineFailure {
+                messages.append(failure.message(for: request.bundleID))
+                logger.error("\(failure.description, privacy: .public)")
+            } catch {
+                messages.append("\(request.bundleID): \(error.localizedDescription)")
+            }
+        }
+        let unique = Array(Set(messages)).sorted()
+        statusMessage = unique.isEmpty ? nil : unique.joined(separator: "\n")
+        return started
+    }
+
+    func suspendAll() {
+        for bundleID in Array(live.keys) {
+            stop(bundleID)
+        }
+        statusMessage = nil
+    }
+
+    func shutdown() {
+        suspendAll()
+    }
+
+    private func stop(_ bundleID: String) {
+        guard let route = live[bundleID] else { return }
+        route.teardown()
+        if route.isFullyTornDown {
+            live.removeValue(forKey: bundleID)
+        }
+    }
+}
+
+private final class LiveRoute {
+    let processObjectIDs: [UInt32]
+    let outputDeviceUID: String
+    private let state: UnsafeMutableRawPointer
+    private var stateReleased = false
+    private var tapID = AudioObjectID(kAudioObjectUnknown)
+    private var aggregateID = AudioObjectID(kAudioObjectUnknown)
+    private var procID: AudioDeviceIOProcID?
+    private var hardwareDeviceID = AudioObjectID(kAudioObjectUnknown)
+    private var bufferOffset: UInt32 = 0
+    private var tapChannelCount: UInt32 = 0
+    private var capturedRate: Float64 = 0
+    private var capturedOutputFormat: AudioStreamBasicDescription?
+    private var retired = false
+    private var watchers: [DeviceWatcher] = []
+    private let logger: Logger
+    private let onDeviceChanged: () -> Void
+
+    init(_ request: RouteRequest, logger: Logger, onDeviceChanged: @escaping () -> Void) throws {
+        self.processObjectIDs = request.processObjectIDs
+        self.outputDeviceUID = request.outputDeviceUID
+        self.logger = logger
+        self.onDeviceChanged = onDeviceChanged
+        guard let state = soundpane_render_state_create(request.gain, 0, 1) else {
+            throw EngineFailure("The audio renderer could not be created.", permission: false)
+        }
+        self.state = state
+        do {
+            try build(request)
+        } catch {
+            teardown()
+            throw error
+        }
+    }
+
+    deinit {
+        teardown()
+    }
+
+    var isFullyTornDown: Bool {
+        stateReleased && tapID == kAudioObjectUnknown
+    }
+
+    func matches(_ request: RouteRequest) -> Bool {
+        guard !retired, procID != nil else { return false }
+        guard processObjectIDs == request.processObjectIDs, outputDeviceUID == request.outputDeviceUID else {
+            return false
+        }
+        return deviceStillMatchesBuild()
+    }
+
+    func setGain(_ gain: Float) {
+        soundpane_render_state_set_gain(state, min(1, max(0, gain)))
+    }
+
+    func teardown() {
+        retired = true
+        removeWatchers()
+        if aggregateID != kAudioObjectUnknown {
+            let aggregateAlive = CoreAudioProperty.flag(aggregateID, kAudioDevicePropertyDeviceIsAlive)
+            let hardwareAlive = hardwareDeviceID != kAudioObjectUnknown
+                && CoreAudioProperty.flag(hardwareDeviceID, kAudioDevicePropertyDeviceIsAlive)
+            if let procID {
+                if aggregateAlive && hardwareAlive {
+                    AudioDeviceStop(aggregateID, procID)
+                }
+                AudioDeviceDestroyIOProcID(aggregateID, procID)
+                self.procID = nil
+            }
+            AudioHardwareDestroyAggregateDevice(aggregateID)
+            aggregateID = kAudioObjectUnknown
+        }
+        releaseState()
+        if tapID != kAudioObjectUnknown {
+            if AudioHardwareDestroyProcessTap(tapID) == noErr {
+                tapID = kAudioObjectUnknown
+            }
+        }
+    }
+
+    private func build(_ request: RouteRequest) throws {
+        guard !request.processObjectIDs.isEmpty else {
+            throw EngineFailure("There is no audio process to capture.", permission: false)
+        }
+        guard !request.outputDeviceUID.isEmpty else {
+            throw EngineFailure("No output device is available.", permission: false)
+        }
+        guard let hardwareID = CoreAudioProperty.deviceID(forUID: request.outputDeviceUID) else {
+            throw EngineFailure("The output device could not be found, so this app was left on the system mix.", permission: false)
+        }
+        guard CoreAudioProperty.flag(hardwareID, kAudioDevicePropertyDeviceIsAlive) else {
+            throw EngineFailure("The output device is not available, so this app was left on the system mix.", permission: false)
+        }
+        hardwareDeviceID = hardwareID
+
+        let description = CATapDescription(stereoMixdownOfProcesses: request.processObjectIDs.map { AudioObjectID($0) })
+        description.uuid = UUID()
+        description.name = "SoundPane"
+        description.isPrivate = true
+        description.muteBehavior = .mutedWhenTapped
+
+        var createdTap = AudioObjectID(kAudioObjectUnknown)
+        let tapStatus = AudioHardwareCreateProcessTap(description, &createdTap)
+        guard tapStatus == noErr, createdTap != kAudioObjectUnknown else {
+            throw EngineFailure(context: "Process tap", status: tapStatus)
+        }
+        tapID = createdTap
+
+        let tapUID = CoreAudioProperty.string(createdTap, kAudioTapPropertyUID) ?? description.uuid.uuidString
+        let aggregateUID = SoundPaneIdentity.aggregateUIDPrefix + UUID().uuidString
+        let aggregate: [String: Any] = [
+            kAudioAggregateDeviceNameKey as String: "SoundPane",
+            kAudioAggregateDeviceUIDKey as String: aggregateUID,
+            kAudioAggregateDeviceMainSubDeviceKey as String: request.outputDeviceUID,
+            kAudioAggregateDeviceIsPrivateKey as String: true,
+            kAudioAggregateDeviceIsStackedKey as String: false,
+            kAudioAggregateDeviceTapAutoStartKey as String: true,
+            kAudioAggregateDeviceSubDeviceListKey as String: [
+                [kAudioSubDeviceUIDKey as String: request.outputDeviceUID],
+            ],
+            kAudioAggregateDeviceTapListKey as String: [
+                [
+                    kAudioSubTapDriftCompensationKey as String: true,
+                    kAudioSubTapUIDKey as String: tapUID,
+                ],
+            ],
+        ]
+
+        var createdAggregate = AudioObjectID(kAudioObjectUnknown)
+        let aggregateStatus = AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &createdAggregate)
+        guard aggregateStatus == noErr, createdAggregate != kAudioObjectUnknown else {
+            throw EngineFailure(context: "Output route", status: aggregateStatus)
+        }
+        aggregateID = createdAggregate
+        setPreferredBufferSize(512, deviceID: createdAggregate)
+        try validateOutputFormat(createdAggregate)
+
+        let placement = try tapPlacement(aggregate: createdAggregate, hardware: hardwareID, tap: createdTap)
+        bufferOffset = UInt32(placement.bufferOffset)
+        tapChannelCount = UInt32(placement.tapChannelCount)
+        guard let outputFormat = CoreAudioProperty.streamFormat(hardwareID, scope: kAudioObjectPropertyScopeOutput) else {
+            throw EngineFailure("The audio format could not be read, so this app was left on the system mix.", permission: false)
+        }
+        capturedRate = CoreAudioProperty.float64(hardwareID, kAudioDevicePropertyNominalSampleRate) ?? outputFormat.mSampleRate
+        capturedOutputFormat = outputFormat
+        let coefficient = SampleRenderer.smoothingCoefficient(sampleRate: capturedRate > 0 ? capturedRate : placement.sampleRate)
+        soundpane_render_state_set_gain(state, request.gain)
+        setCoefficient(coefficient)
+
+        installWatchers(on: hardwareID)
+
+        let statePointer = state
+        let offset = bufferOffset
+        let channels = tapChannelCount
+        let block: AudioDeviceIOBlock = { _, input, _, output, _ in
+            soundpane_render(input, output, statePointer, offset, channels)
+        }
+        var createdProc: AudioDeviceIOProcID?
+        let procStatus = AudioDeviceCreateIOProcIDWithBlock(&createdProc, createdAggregate, nil, block)
+        guard procStatus == noErr, let createdProc else {
+            throw EngineFailure(context: "Audio callback", status: procStatus)
+        }
+        procID = createdProc
+
+        let startStatus = AudioDeviceStart(createdAggregate, createdProc)
+        guard startStatus == noErr else {
+            throw EngineFailure(context: "Audio start", status: startStatus)
+        }
+        logger.info("Routing \(request.bundleID, privacy: .public) to \(request.outputDeviceUID, privacy: .public)")
+    }
+
+    private func tapPlacement(aggregate: AudioObjectID, hardware: AudioObjectID, tap: AudioObjectID) throws -> TapLayout.Placement {
+        guard let tapFormat = CoreAudioProperty.tapFormat(tap) else {
+            throw EngineFailure("The tap format could not be read, so this app was left on the system mix.", permission: false)
+        }
+        let hardwareCount = CoreAudioProperty.inputStreams(hardware).count
+        let streams = CoreAudioProperty.inputStreams(aggregate)
+        var slices: [AudioStreamSlice] = []
+        slices.reserveCapacity(streams.count)
+        for stream in streams {
+            guard let format = CoreAudioProperty.virtualFormat(stream) else {
+                throw EngineFailure("An input stream format could not be read, so this app was left on the system mix.", permission: false)
+            }
+            slices.append(.slice(from: format))
+        }
+        guard let placement = TapLayout.placement(
+            aggregateInput: slices,
+            hardwareInputStreamCount: hardwareCount,
+            tap: .slice(from: tapFormat)
+        ) else {
+            throw EngineFailure("The tap did not match this device, so this app was left on the system mix.", permission: false)
+        }
+        return placement
+    }
+
+    private func validateOutputFormat(_ deviceID: AudioObjectID) throws {
+        guard let format = CoreAudioProperty.streamFormat(deviceID, scope: kAudioObjectPropertyScopeOutput) else {
+            throw EngineFailure("The audio format could not be read, so this app was left on the system mix.", permission: false)
+        }
+        guard CoreAudioProperty.isFloat32(format) else {
+            throw EngineFailure("The output device is not using 32-bit float audio, so this app was left on the system mix.", permission: false)
+        }
+    }
+
+    private func deviceStillMatchesBuild() -> Bool {
+        guard hardwareDeviceID != kAudioObjectUnknown else { return false }
+        guard CoreAudioProperty.flag(hardwareDeviceID, kAudioDevicePropertyDeviceIsAlive) else { return false }
+        guard let rate = CoreAudioProperty.float64(hardwareDeviceID, kAudioDevicePropertyNominalSampleRate),
+              abs(rate - capturedRate) < 1 else {
+            return false
+        }
+        guard let format = CoreAudioProperty.streamFormat(hardwareDeviceID, scope: kAudioObjectPropertyScopeOutput),
+              let captured = capturedOutputFormat else {
+            return false
+        }
+        return format.mSampleRate == captured.mSampleRate
+            && format.mChannelsPerFrame == captured.mChannelsPerFrame
+            && format.mFormatFlags == captured.mFormatFlags
+            && format.mBitsPerChannel == captured.mBitsPerChannel
+    }
+
+    private func setCoefficient(_ coefficient: Float) {
+        soundpane_render_state_set_coefficient(state, coefficient)
+    }
+
+    private func setPreferredBufferSize(_ frames: UInt32, deviceID: AudioObjectID) {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyBufferFrameSize,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var value = frames
+        let size = UInt32(MemoryLayout<UInt32>.size)
+        _ = withUnsafePointer(to: &value) { pointer in
+            AudioObjectSetPropertyData(deviceID, &address, 0, nil, size, pointer)
+        }
+    }
+
+    private func installWatchers(on deviceID: AudioObjectID) {
+        let watches: [(AudioObjectPropertySelector, AudioObjectPropertyScope)] = [
+            (kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal),
+            (kAudioDevicePropertyStreamFormat, kAudioObjectPropertyScopeOutput),
+            (kAudioDevicePropertyStreamFormat, kAudioObjectPropertyScopeInput),
+            (kAudioDevicePropertyDeviceIsAlive, kAudioObjectPropertyScopeGlobal),
+        ]
+        for (selector, scope) in watches {
+            let watcher = DeviceWatcher(deviceID: deviceID, selector: selector, scope: scope, onChange: onDeviceChanged)
+            if watcher.install() {
+                watchers.append(watcher)
+            }
+        }
+    }
+
+    private func removeWatchers() {
+        watchers.forEach { $0.remove() }
+        watchers.removeAll()
+    }
+
+    private func releaseState() {
+        guard !stateReleased else { return }
+        stateReleased = true
+        soundpane_render_state_destroy(state)
+    }
+}
+
+private final class DeviceWatcher {
+    let deviceID: AudioObjectID
+    let address: AudioObjectPropertyAddress
+    let block: AudioObjectPropertyListenerBlock
+    private var installed = false
+
+    init(
+        deviceID: AudioObjectID,
+        selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope,
+        onChange: @escaping () -> Void
+    ) {
+        self.deviceID = deviceID
+        address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        block = { _, _ in
+            DispatchQueue.main.async(execute: onChange)
+        }
+    }
+
+    func install() -> Bool {
+        var address = address
+        let status = AudioObjectAddPropertyListenerBlock(deviceID, &address, DispatchQueue.main, block)
+        installed = status == noErr
+        return installed
+    }
+
+    func remove() {
+        guard installed else { return }
+        installed = false
+        var address = address
+        AudioObjectRemovePropertyListenerBlock(deviceID, &address, DispatchQueue.main, block)
+    }
+}
+
+private struct EngineFailure: Error, CustomStringConvertible {
+    var description: String
+    var isPermission: Bool
+
+    init(_ description: String, permission: Bool) {
+        self.description = description
+        self.isPermission = permission
+    }
+
+    init(context: String, status: OSStatus) {
+        let code = EngineFailure.statusText(status)
+        let permission = status == kAudioHardwareIllegalOperationError || code == "'nope'"
+        if permission {
+            self.description = "SoundPane needs permission to capture app audio. Allow it in System Settings › Privacy & Security › System Audio Recording Only, then move the slider again. (\(context) \(code))"
+        } else {
+            self.description = "\(context) failed (\(code))."
+        }
+        self.isPermission = permission
+    }
+
+    func message(for bundleID: String) -> String {
+        isPermission ? description : "\(bundleID): \(description)"
+    }
+
+    private static func statusText(_ status: OSStatus) -> String {
+        let value = UInt32(bitPattern: status)
+        let bytes = [
+            UInt8(truncatingIfNeeded: value >> 24),
+            UInt8(truncatingIfNeeded: value >> 16),
+            UInt8(truncatingIfNeeded: value >> 8),
+            UInt8(truncatingIfNeeded: value),
+        ]
+        if bytes.allSatisfy({ $0 >= 32 && $0 < 127 }), let text = String(bytes: bytes, encoding: .utf8) {
+            return "'\(text)'"
+        }
+        return String(status)
+    }
+}

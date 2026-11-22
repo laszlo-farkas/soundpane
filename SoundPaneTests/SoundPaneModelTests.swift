@@ -1,0 +1,245 @@
+import XCTest
+
+@MainActor
+final class SoundPaneModelTests: XCTestCase {
+    func testSpotifyAt40AndZoomOnHeadphones() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers, harness.headphones]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [
+            harness.playing("com.spotify.client", "Spotify", id: 1, pid: 10),
+            harness.playing("us.zoom.xos", "zoom.us", id: 2, pid: 11),
+        ]
+        let model = harness.makeModel()
+
+        model.setVolume(bundleID: "com.spotify.client", volume: 0.4)
+        model.setOutputDevice(bundleID: "us.zoom.xos", uid: harness.headphones.uid, name: harness.headphones.name)
+
+        let routes = harness.engine.applied.last ?? []
+        XCTAssertEqual(routes.map(\.bundleID), ["com.spotify.client", "us.zoom.xos"])
+        XCTAssertEqual(routes[0].outputDeviceUID, harness.speakers.uid)
+        XCTAssertEqual(routes[0].gain, AppAudioSetting(volume: 0.4, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil).gain)
+        XCTAssertEqual(routes[1].outputDeviceUID, harness.headphones.uid)
+        XCTAssertEqual(routes[1].gain, 1)
+        XCTAssertEqual(harness.store.load()["com.spotify.client"]?.volume, 0.4)
+        XCTAssertEqual(harness.store.load()["us.zoom.xos"]?.outputDeviceUID, harness.headphones.uid)
+    }
+
+    func testHeadphonesLeaveAndComeBack() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers, harness.headphones]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("us.zoom.xos", "zoom.us")]
+        let model = harness.makeModel()
+        model.setOutputDevice(bundleID: "us.zoom.xos", uid: harness.headphones.uid, name: harness.headphones.name)
+
+        harness.system.deviceList = [harness.speakers]
+        model.refresh()
+        XCTAssertEqual(harness.engine.applied.last?.first?.outputDeviceUID, harness.speakers.uid)
+        XCTAssertEqual(model.rows.first?.fallbackNote, "Using system output until Headphones returns.")
+        XCTAssertEqual(harness.store.load()["us.zoom.xos"]?.outputDeviceUID, harness.headphones.uid)
+
+        harness.system.deviceList = [harness.speakers, harness.headphones]
+        model.refresh()
+        XCTAssertEqual(harness.engine.applied.last?.first?.outputDeviceUID, harness.headphones.uid)
+        XCTAssertNil(model.rows.first?.fallbackNote)
+    }
+
+    func testSleepDropsTheRouteAndWakeRestoresIt() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("com.spotify.client", "Spotify")]
+        let model = harness.makeModel()
+        model.setVolume(bundleID: "com.spotify.client", volume: 0.4)
+        let before = harness.engine.applied.count
+
+        model.handleSleep()
+        XCTAssertEqual(harness.engine.suspendCount, 1)
+        let syncsWhileAsleep = harness.engine.syncCount
+        model.refresh()
+        XCTAssertEqual(harness.engine.syncCount, syncsWhileAsleep)
+        XCTAssertEqual(harness.engine.applied.count, before)
+
+        model.handleWake()
+        XCTAssertGreaterThan(harness.engine.applied.count, before)
+        XCTAssertEqual(harness.engine.applied.last?.first?.gain, AppAudioSetting(volume: 0.4, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil).gain)
+    }
+
+    func testRelaunchReappliesTheSavedRoute() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("com.spotify.client", "Spotify", id: 1, pid: 10)]
+        let model = harness.makeModel()
+        model.setMuted(bundleID: "com.spotify.client", isMuted: true)
+
+        harness.system.processList = []
+        model.refresh()
+        XCTAssertEqual(harness.engine.applied.last, [])
+        XCTAssertEqual(model.rows.map(\.bundleID), ["com.spotify.client"])
+
+        harness.system.processList = [harness.playing("com.spotify.client", "Spotify", id: 8, pid: 80)]
+        model.refresh()
+        XCTAssertEqual(harness.engine.applied.last?.first?.processObjectIDs, [8])
+        XCTAssertEqual(harness.engine.applied.last?.first?.gain, 0)
+    }
+
+    func testResetAndReturningToSystemVolumeStopRouting() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [
+            harness.playing("com.spotify.client", "Spotify", id: 1, pid: 10),
+            harness.playing("us.zoom.xos", "zoom.us", id: 2, pid: 11),
+        ]
+        let model = harness.makeModel()
+        model.setVolume(bundleID: "com.spotify.client", volume: 0.4)
+        model.setVolume(bundleID: "com.spotify.client", volume: 1)
+        XCTAssertEqual(harness.engine.applied.last, [])
+        XCTAssertFalse(model.hasCustomSettings)
+
+        model.setVolume(bundleID: "us.zoom.xos", volume: 0.8)
+        model.resetAll()
+        XCTAssertEqual(harness.engine.applied.last, [])
+        XCTAssertTrue(harness.store.load().isEmpty)
+    }
+
+    func testRecentRowDisappearsAfterTheWindow() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("com.spotify.client", "Spotify")]
+        let model = harness.makeModel()
+        harness.system.processList = []
+        model.refresh()
+        XCTAssertEqual(model.rows.map(\.bundleID), ["com.spotify.client"])
+
+        harness.clock.date = harness.clock.date.addingTimeInterval(181)
+        model.refresh()
+        XCTAssertTrue(model.rows.isEmpty)
+    }
+
+    func testAFailedStartIsRetriedOnTheNextRefresh() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("com.spotify.client", "Spotify")]
+        harness.engine.failing = ["com.spotify.client"]
+        let model = harness.makeModel()
+        model.setVolume(bundleID: "com.spotify.client", volume: 0.4)
+        XCTAssertEqual(harness.engine.syncCount, 1)
+
+        model.refresh()
+        XCTAssertEqual(harness.engine.syncCount, 2)
+
+        harness.engine.failing = []
+        model.refresh()
+        XCTAssertEqual(harness.engine.syncCount, 3)
+        XCTAssertEqual(harness.engine.applied.last?.first?.gain, AppAudioSetting(volume: 0.4, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil).gain)
+
+        model.refresh()
+        XCTAssertEqual(harness.engine.syncCount, 3)
+    }
+
+    func testSavedSettingsApplyInANewSession() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("com.spotify.client", "Spotify")]
+        let first = harness.makeModel()
+        first.setVolume(bundleID: "com.spotify.client", volume: 0.4)
+        first.shutdown()
+
+        let second = harness.makeModel()
+        XCTAssertEqual(second.rows.first?.setting.volume, 0.4)
+        XCTAssertEqual(harness.engine.applied.last?.first?.bundleID, "com.spotify.client")
+    }
+}
+
+@MainActor
+private final class Harness {
+    let speakers = OutputDeviceSnapshot(uid: "speakers", name: "Speakers")
+    let headphones = OutputDeviceSnapshot(uid: "headphones", name: "Headphones")
+    let system = FakeSystem()
+    let engine = FakeEngine()
+    let store: SettingsStore
+    let clock = Clock(Date(timeIntervalSince1970: 10_000))
+
+    init() {
+        store = SettingsStore(storage: MemoryStore())
+    }
+
+    func makeModel() -> SoundPaneModel {
+        let clock = clock
+        return SoundPaneModel(
+            store: store,
+            engine: engine,
+            system: system,
+            now: { clock.date },
+            recentWindow: 180
+        )
+    }
+
+    func playing(_ bundle: String, _ name: String, id: UInt32 = 1, pid: Int32 = 10) -> ProcessSnapshot {
+        ProcessSnapshot(
+            processObjectID: id,
+            pid: pid,
+            bundleID: bundle,
+            displayName: name,
+            executableName: name,
+            isProducingAudio: true
+        )
+    }
+}
+
+private final class Clock: @unchecked Sendable {
+    var date: Date
+    init(_ date: Date) { self.date = date }
+}
+
+private final class FakeSystem: SystemAudioProviding {
+    var processList: [ProcessSnapshot] = []
+    var deviceList: [OutputDeviceSnapshot] = []
+    var defaultUID: String?
+    private var onChange: (() -> Void)?
+
+    func start(onChange: @escaping () -> Void) {
+        self.onChange = onChange
+    }
+
+    func stop() {}
+
+    func processes() -> [ProcessSnapshot] { processList }
+
+    func outputDevices() -> [OutputDeviceSnapshot] { deviceList }
+
+    func defaultOutputUID() -> String? { defaultUID }
+
+    func observeSleep(willSleep: @escaping () -> Void, didWake: @escaping () -> Void) {}
+
+    func emit() { onChange?() }
+}
+
+private final class FakeEngine: AudioRoutingEngine {
+    private(set) var applied: [[RouteRequest]] = []
+    private(set) var suspendCount = 0
+    private(set) var syncCount = 0
+    var failing: Set<String> = []
+    var statusMessage: String?
+    var onDevicePropertiesChanged: (() -> Void)?
+
+    func sync(routes: [RouteRequest]) -> Set<String> {
+        syncCount += 1
+        applied.append(routes)
+        return Set(routes.map(\.bundleID).filter { !failing.contains($0) })
+    }
+
+    func suspendAll() {
+        suspendCount += 1
+    }
+
+    func shutdown() {
+        suspendAll()
+    }
+}

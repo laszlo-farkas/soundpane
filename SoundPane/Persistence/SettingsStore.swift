@@ -1,0 +1,93 @@
+import Foundation
+
+protocol KeyValueStoring: AnyObject {
+    func data(forKey key: String) -> Data?
+    func setData(_ data: Data?, forKey key: String)
+}
+
+final class UserDefaultsStore: KeyValueStoring {
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    func data(forKey key: String) -> Data? {
+        defaults.data(forKey: key)
+    }
+
+    func setData(_ data: Data?, forKey key: String) {
+        defaults.set(data, forKey: key)
+    }
+}
+
+final class MemoryStore: KeyValueStoring {
+    private var values: [String: Data] = [:]
+
+    func data(forKey key: String) -> Data? {
+        values[key]
+    }
+
+    func setData(_ data: Data?, forKey key: String) {
+        if let data {
+            values[key] = data
+        } else {
+            values.removeValue(forKey: key)
+        }
+    }
+}
+
+final class SettingsStore {
+    static let storageKey = "appAudioSettings"
+
+    private let storage: KeyValueStoring
+    private let key: String
+
+    init(storage: KeyValueStoring = UserDefaultsStore(), key: String = SettingsStore.storageKey) {
+        self.storage = storage
+        self.key = key
+    }
+
+    func load() -> [String: AppAudioSetting] {
+        guard let data = storage.data(forKey: key),
+              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return [:]
+        }
+        let decoder = JSONDecoder()
+        var loaded: [String: AppAudioSetting] = [:]
+        for (bundleID, value) in raw {
+            guard JSONSerialization.isValidJSONObject(value),
+                  let entry = try? JSONSerialization.data(withJSONObject: value),
+                  let setting = try? decoder.decode(AppAudioSetting.self, from: entry),
+                  !setting.isPassthrough else {
+                continue
+            }
+            loaded[bundleID] = setting
+        }
+        return loaded
+    }
+
+    func save(_ settings: [String: AppAudioSetting]) {
+        let stored = settings.filter { !$0.value.isPassthrough }
+        let object = Dictionary(uniqueKeysWithValues: stored.map { ($0.key, jsonObject($0.value)) })
+        guard JSONSerialization.isValidJSONObject(object),
+              let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else {
+            return
+        }
+        storage.setData(data, forKey: key)
+    }
+
+    private func jsonObject(_ setting: AppAudioSetting) -> [String: Any] {
+        var object: [String: Any] = [
+            "volume": setting.volume,
+            "isMuted": setting.isMuted,
+        ]
+        if let uid = setting.outputDeviceUID {
+            object["outputDeviceUID"] = uid
+        }
+        if let name = setting.outputDeviceName {
+            object["outputDeviceName"] = name
+        }
+        return object
+    }
+}
