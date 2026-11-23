@@ -133,10 +133,59 @@ final class CoreAudioSystem: SystemAudioProviding {
     }
 
     func defaultOutputUID() -> String? {
+        defaultOutputDeviceID().flatMap { uid(for: $0) }
+    }
+
+    func systemOutputState() -> SystemOutputState {
+        guard let deviceID = defaultOutputDeviceID(),
+              let uid = uid(for: deviceID) else {
+            return SystemOutputState(volume: 1, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil, canControlVolume: false)
+        }
+        let name = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? uid
+        guard let levels = SystemVolumeControl.read(deviceID: deviceID) else {
+            return SystemOutputState(
+                volume: 1,
+                isMuted: false,
+                outputDeviceUID: uid,
+                outputDeviceName: name,
+                canControlVolume: false
+            )
+        }
+        return SystemOutputState(
+            volume: levels.volume,
+            isMuted: levels.isMuted,
+            outputDeviceUID: uid,
+            outputDeviceName: name,
+            canControlVolume: levels.canControlVolume
+        )
+    }
+
+    func setSystemVolume(_ volume: Double) -> Bool {
+        guard let deviceID = defaultOutputDeviceID() else { return false }
+        return SystemVolumeControl.setVolume(deviceID: deviceID, volume: volume)
+    }
+
+    func setSystemMuted(_ isMuted: Bool) -> Bool {
+        guard let deviceID = defaultOutputDeviceID() else { return false }
+        return SystemVolumeControl.setMuted(deviceID: deviceID, isMuted: isMuted)
+    }
+
+    func setDefaultOutputDevice(uid: String) -> Bool {
+        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid) else { return false }
+        return CoreAudioProperty.setDefaultOutputDevice(deviceID)
+    }
+
+    private func defaultOutputDeviceID() -> AudioObjectID? {
         guard let deviceID = CoreAudioProperty.objectID(
             CoreAudioProperty.system,
             kAudioHardwarePropertyDefaultOutputDevice
         ) else { return nil }
+        guard let uid = uid(for: deviceID) else { return nil }
+        _ = uid
+        return deviceID
+    }
+
+    private func uid(for deviceID: AudioObjectID) -> String? {
         guard let uid = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceUID),
               !uid.hasPrefix(SoundPaneIdentity.aggregateUIDPrefix) else {
             return nil

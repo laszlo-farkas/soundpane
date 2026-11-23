@@ -5,7 +5,7 @@ final class AudioSessionModelTests: XCTestCase {
     private let headphones = OutputDeviceSnapshot(uid: "headphones", name: "Headphones")
 
     func testGroupsProcessesAndRoutesOnlyWhileTheyPlay() {
-        let model = AudioSessionModel()
+        let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
         let now = Date(timeIntervalSince1970: 1_000)
         model.ingest([
             process(id: 2, pid: 20, bundle: "com.spotify.client", name: "Spotify Helper", playing: true),
@@ -24,8 +24,8 @@ final class AudioSessionModelTests: XCTestCase {
         ])
     }
 
-    func testRecentAppStaysVisibleThenDrops() {
-        let model = AudioSessionModel(recentWindow: 180)
+    func testPinnedAppStaysAfterPlaybackStops() {
+        let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
         let start = Date(timeIntervalSince1970: 5_000)
         model.ingest([playing("com.spotify.client", "Spotify")], now: start)
         model.ingest([], now: start.addingTimeInterval(10))
@@ -34,11 +34,11 @@ final class AudioSessionModelTests: XCTestCase {
         XCTAssertTrue(model.routes(devices: [speakers], defaultOutputUID: speakers.uid).isEmpty)
 
         let later = start.addingTimeInterval(10 + 181)
-        XCTAssertTrue(model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: later).isEmpty)
+        XCTAssertEqual(model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: later).map(\.bundleID), ["com.spotify.client"])
     }
 
     func testSavedRouteReturnsWhenTheAppPlaysAgain() {
-        let model = AudioSessionModel()
+        let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "us.zoom.xos", displayName: "zoom.us")])
         let now = Date(timeIntervalSince1970: 100)
         model.ingest([playing("us.zoom.xos", "zoom.us", id: 4)], now: now)
         model.setOutputDevice(bundleID: "us.zoom.xos", uid: headphones.uid, name: headphones.name)
@@ -53,7 +53,7 @@ final class AudioSessionModelTests: XCTestCase {
     }
 
     func testMissingDeviceFallsBackAndReturns() {
-        let model = AudioSessionModel()
+        let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "us.zoom.xos", displayName: "zoom.us")])
         let now = Date(timeIntervalSince1970: 100)
         model.ingest([playing("us.zoom.xos", "zoom.us")], now: now)
         model.setOutputDevice(bundleID: "us.zoom.xos", uid: headphones.uid, name: headphones.name)
@@ -78,7 +78,7 @@ final class AudioSessionModelTests: XCTestCase {
     }
 
     func testResetClearsSettings() {
-        let model = AudioSessionModel()
+        let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
         let now = Date(timeIntervalSince1970: 100)
         model.ingest([playing("com.spotify.client", "Spotify")], now: now)
         model.setMuted(bundleID: "com.spotify.client", isMuted: true)
@@ -88,7 +88,10 @@ final class AudioSessionModelTests: XCTestCase {
     }
 
     func testHelpersRouteAndSaveAsTheParent() {
-        let model = AudioSessionModel()
+        let model = AudioSessionModel(pinnedApps: [
+            PinnedApp(bundleID: "com.google.Chrome", displayName: "Chrome"),
+            PinnedApp(bundleID: "com.apple.Safari", displayName: "Safari"),
+        ])
         let now = Date(timeIntervalSince1970: 2_000)
         model.ingest([
             process(id: 1, pid: 10, bundle: "com.google.Chrome.helper", name: "Google Chrome Helper", playing: true, responsible: "com.google.Chrome"),
@@ -115,6 +118,36 @@ final class AudioSessionModelTests: XCTestCase {
             process(id: 1, pid: 1, bundle: SoundPaneIdentity.bundleID, name: "SoundPane", playing: true),
         ], now: Date())
         XCTAssertTrue(model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: Date()).isEmpty)
+    }
+
+    func testMovePinnedAppsPreservesOrder() {
+        let model = AudioSessionModel(pinnedApps: [
+            PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify"),
+            PinnedApp(bundleID: "com.apple.Music", displayName: "Music"),
+        ])
+        model.movePinnedApps(from: IndexSet(integer: 0), to: 2)
+        XCTAssertEqual(model.pinnedApps.map(\.bundleID), ["com.apple.Music", "com.spotify.client"])
+    }
+
+    func testPinnedAppsShowWhenNothingIsPlaying() {
+        let model = AudioSessionModel(pinnedApps: [
+            PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify"),
+            PinnedApp(bundleID: "com.apple.Music", displayName: "Music"),
+        ])
+        let rows = model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: Date())
+        XCTAssertEqual(rows.map(\.bundleID), ["com.spotify.client", "com.apple.Music"])
+        XCTAssertTrue(rows.allSatisfy(\.isAwaitingAudio))
+        XCTAssertTrue(rows.allSatisfy(\.isPinned))
+    }
+
+    func testUnpinnedPlayingAppDoesNotAppearInRows() {
+        let model = AudioSessionModel(pinnedApps: [
+            PinnedApp(bundleID: "com.apple.Music", displayName: "Music"),
+        ])
+        let now = Date(timeIntervalSince1970: 9_000)
+        model.ingest([playing("com.spotify.client", "Spotify")], now: now)
+        let rows = model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: now)
+        XCTAssertEqual(rows.map(\.bundleID), ["com.apple.Music"])
     }
 
     private func playing(_ bundle: String, _ name: String, id: UInt32 = 1, pid: Int32 = 10) -> ProcessSnapshot {

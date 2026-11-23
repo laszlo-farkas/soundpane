@@ -5,8 +5,17 @@ import Foundation
 final class SoundPaneModel: ObservableObject {
     @Published private(set) var rows: [AppRowState] = []
     @Published private(set) var devices: [OutputDeviceSnapshot] = []
+    @Published private(set) var systemOutput = SystemOutputState(
+        volume: 1,
+        isMuted: false,
+        outputDeviceUID: nil,
+        outputDeviceName: nil,
+        canControlVolume: false
+    )
     @Published private(set) var statusMessage: String?
     @Published private(set) var hasCustomSettings = false
+    @Published private(set) var pinnedApps: [PinnedApp] = []
+    @Published var isAddingApp = false
 
     private let session: AudioSessionModel
     private let store: SettingsStore
@@ -14,6 +23,7 @@ final class SoundPaneModel: ObservableObject {
     private let system: SystemAudioProviding
     private let now: () -> Date
     private var lastSaved: [String: AppAudioSetting]
+    private var lastSavedPins: [PinnedApp]
     private var lastApplied: [RouteRequest] = []
     private var isShutdown = false
     private var sleeping = false
@@ -27,12 +37,14 @@ final class SoundPaneModel: ObservableObject {
         recentWindow: TimeInterval = AudioSessionModel.defaultRecentWindow
     ) {
         let loaded = store.load()
+        let pins = store.loadPinned()
         self.store = store
         self.engine = engine
         self.system = system
         self.now = now
-        self.session = AudioSessionModel(settings: loaded, recentWindow: recentWindow)
+        self.session = AudioSessionModel(settings: loaded, pinnedApps: pins, recentWindow: recentWindow)
         self.lastSaved = session.settings
+        self.lastSavedPins = pins
         engine.onDevicePropertiesChanged = { [weak self] in
             Self.onMain {
                 guard let self, !self.sleeping, !self.isShutdown else { return }
@@ -48,6 +60,11 @@ final class SoundPaneModel: ObservableObject {
             Self.onMain { self?.refresh() }
         }
         refresh()
+    }
+
+    var addAppCandidates: [IdleAppSnapshot] {
+        let pinned = Set(session.pinnedApps.map(\.bundleID))
+        return InstalledAudioAppCatalog.discover().filter { !pinned.contains($0.bundleID) }
     }
 
     private static func onMain(_ body: @escaping @MainActor () -> Void) {
@@ -81,6 +98,56 @@ final class SoundPaneModel: ObservableObject {
     func resetAll() {
         session.resetAll()
         publish()
+    }
+
+    func setSystemVolume(_ volume: Double) {
+        guard system.setSystemVolume(volume) else { return }
+        systemOutput = system.systemOutputState()
+    }
+
+    func setSystemMuted(_ isMuted: Bool) {
+        guard system.setSystemMuted(isMuted) else { return }
+        systemOutput = system.systemOutputState()
+    }
+
+    func setSystemOutputDevice(uid: String) {
+        guard !uid.isEmpty else { return }
+        if system.setDefaultOutputDevice(uid: uid) {
+            forceEngineSync = true
+            refresh()
+        }
+    }
+
+    func addPinnedApp(_ app: IdleAppSnapshot) {
+        session.pinApp(PinnedApp(bundleID: app.bundleID, displayName: app.displayName))
+        isAddingApp = false
+        publish()
+    }
+
+    func removePinnedApp(bundleID: String) {
+        session.unpinApp(bundleID: bundleID)
+        publish()
+    }
+
+    func movePinnedApps(from source: IndexSet, to destination: Int) {
+        session.movePinnedApps(from: source, to: destination)
+        publish()
+    }
+
+    var launchAtLogin: Bool {
+        LaunchAtLogin.isEnabled
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            _ = try LaunchAtLogin.setEnabled(enabled)
+        } catch {
+            statusMessage = "Could not update login item."
+        }
+    }
+
+    func requestAddApp() {
+        isAddingApp = true
     }
 
     func refresh() {
@@ -117,11 +184,17 @@ final class SoundPaneModel: ObservableObject {
         let deviceList = system.outputDevices()
         let defaultUID = system.defaultOutputUID()
         devices = deviceList
+        systemOutput = system.systemOutputState()
         rows = session.rows(devices: deviceList, defaultOutputUID: defaultUID, now: moment)
+        pinnedApps = session.pinnedApps
         hasCustomSettings = !session.settings.isEmpty
         if session.settings != lastSaved {
             store.save(session.settings)
             lastSaved = session.settings
+        }
+        if session.pinnedApps != lastSavedPins {
+            store.savePinned(session.pinnedApps)
+            lastSavedPins = session.pinnedApps
         }
         let routes = session.routes(devices: deviceList, defaultOutputUID: defaultUID)
         if forceEngineSync || routes != lastApplied {

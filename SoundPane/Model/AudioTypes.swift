@@ -101,11 +101,18 @@ struct RouteRequest: Equatable, Sendable {
     var outputDeviceUID: String
 }
 
+struct PinnedApp: Codable, Equatable, Sendable {
+    var bundleID: String
+    var displayName: String
+}
+
 struct AppRowState: Equatable, Identifiable, Sendable {
     var bundleID: String
     var displayName: String
     var pid: Int32
     var isProducingAudio: Bool
+    var isAwaitingAudio: Bool
+    var isPinned: Bool
     var setting: AppAudioSetting
     var fallbackNote: String?
     var id: String { bundleID }

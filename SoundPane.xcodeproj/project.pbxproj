@@ -48,6 +48,31 @@
 		A10000000000000000000043 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000042 /* XCTest.framework */; };
 		A10000000000000000000073 /* SoundPaneRender.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* SoundPaneRender.c */; };
 		A10000000000000000000074 /* SoundPaneRender.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* SoundPaneRender.c */; };
+		A10000000000000000000076 /* InstalledAudioAppCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000075 /* InstalledAudioAppCatalog.swift */; };
+		A10000000000000000000077 /* InstalledAudioAppCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000075 /* InstalledAudioAppCatalog.swift */; };
+		A10000000000000000000079 /* BuildInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000078 /* BuildInfo.swift */; };
+		A1000000000000000000007A /* BuildInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000078 /* BuildInfo.swift */; };
+		A1000000000000000000007C /* InstalledAudioAppCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000007B /* InstalledAudioAppCatalogTests.swift */; };
+		A1000000000000000000007E /* ControlCenterChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000007D /* ControlCenterChrome.swift */; };
+		A1000000000000000000007F /* ControlCenterChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000007D /* ControlCenterChrome.swift */; };
+		A10000000000000000000081 /* AddAppSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AddAppSheet.swift */; };
+		A10000000000000000000082 /* AddAppSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AddAppSheet.swift */; };
+		A10000000000000000000084 /* SystemOutputCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000083 /* SystemOutputCard.swift */; };
+		A10000000000000000000085 /* SystemOutputCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000083 /* SystemOutputCard.swift */; };
+		A10000000000000000000087 /* SystemVolumeControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000086 /* SystemVolumeControl.swift */; };
+		A10000000000000000000088 /* SystemVolumeControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000086 /* SystemVolumeControl.swift */; };
+		A1000000000000000000008A /* AudioCapturePermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000089 /* AudioCapturePermission.swift */; };
+		A1000000000000000000008B /* AudioCapturePermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000089 /* AudioCapturePermission.swift */; };
+		A1000000000000000000008D /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000008C /* LaunchAtLogin.swift */; };
+		A1000000000000000000008E /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000008C /* LaunchAtLogin.swift */; };
+		A10000000000000000000093 /* SettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000092 /* SettingsPanel.swift */; };
+		A10000000000000000000094 /* SettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000092 /* SettingsPanel.swift */; };
+		A10000000000000000000096 /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000095 /* MenuBarController.swift */; };
+		A10000000000000000000097 /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000095 /* MenuBarController.swift */; };
+		A10000000000000000000099 /* SoundPanePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* SoundPanePreferences.swift */; };
+		A1000000000000000000009B /* SoundPanePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* SoundPanePreferences.swift */; };
+		A1000000000000000000009C /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
+		A1000000000000000000009E /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -64,12 +89,21 @@
 		A1000000000000000000001E /* CoreAudioRoutingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreAudioRoutingEngine.swift; sourceTree = "<group>"; };
 		A10000000000000000000021 /* SoundPaneModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPaneModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000024 /* MenuBarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanel.swift; sourceTree = "<group>"; };
+		A1000000000000000000007D /* ControlCenterChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlCenterChrome.swift; sourceTree = "<group>"; };
+		A10000000000000000000080 /* AddAppSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAppSheet.swift; sourceTree = "<group>"; };
+		A10000000000000000000083 /* SystemOutputCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemOutputCard.swift; sourceTree = "<group>"; };
+		A10000000000000000000086 /* SystemVolumeControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolumeControl.swift; sourceTree = "<group>"; };
+		A10000000000000000000089 /* AudioCapturePermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCapturePermission.swift; sourceTree = "<group>"; };
+		A1000000000000000000008C /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
+		A10000000000000000000092 /* SettingsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPanel.swift; sourceTree = "<group>"; };
+		A10000000000000000000095 /* MenuBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarController.swift; sourceTree = "<group>"; };
 		A10000000000000000000027 /* ProcessIdentityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessIdentityTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000029 /* RouteResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteResolverTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000002B /* AudioSessionModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionModelTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000002D /* SettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStoreTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000002F /* SampleRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleRendererTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000031 /* SoundPaneModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPaneModelTests.swift; sourceTree = "<group>"; };
+		A1000000000000000000007B /* InstalledAudioAppCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledAudioAppCatalogTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000033 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000034 /* SoundPane.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SoundPane.entitlements; sourceTree = "<group>"; };
 		A10000000000000000000035 /* SoundPane-Sandboxed.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "SoundPane-Sandboxed.entitlements"; sourceTree = "<group>"; };
@@ -82,6 +116,8 @@
 		A10000000000000000000045 /* SoundPaneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SoundPaneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000070 /* SoundPaneRender.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SoundPaneRender.h; sourceTree = "<group>"; };
 		A10000000000000000000071 /* SoundPaneRender.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SoundPaneRender.c; sourceTree = "<group>"; };
+		A10000000000000000000075 /* InstalledAudioAppCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledAudioAppCatalog.swift; sourceTree = "<group>"; };
+		A10000000000000000000078 /* BuildInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildInfo.swift; sourceTree = "<group>"; };
 		A10000000000000000000072 /* SoundPane-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SoundPane-Bridging-Header.h"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -119,6 +155,8 @@
 				A10000000000000000000006 /* ProcessIdentity.swift */,
 				A10000000000000000000009 /* RouteResolver.swift */,
 				A1000000000000000000000C /* AudioSessionModel.swift */,
+				A10000000000000000000075 /* InstalledAudioAppCatalog.swift */,
+				A10000000000000000000078 /* BuildInfo.swift */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -133,6 +171,8 @@
 				A10000000000000000000018 /* CoreAudioProperty.swift */,
 				A1000000000000000000001B /* CoreAudioSystem.swift */,
 				A1000000000000000000001E /* CoreAudioRoutingEngine.swift */,
+				A10000000000000000000086 /* SystemVolumeControl.swift */,
+				A10000000000000000000089 /* AudioCapturePermission.swift */,
 			);
 			path = Audio;
 			sourceTree = "<group>";
@@ -149,8 +189,25 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000024 /* MenuBarPanel.swift */,
+				A1000000000000000000007D /* ControlCenterChrome.swift */,
+				A10000000000000000000080 /* AddAppSheet.swift */,
+				A10000000000000000000083 /* SystemOutputCard.swift */,
+				A10000000000000000000092 /* SettingsPanel.swift */,
+				A10000000000000000000095 /* MenuBarController.swift */,
+				A1000000000000000000009A /* SoundPanePreferences.swift */,
+				A1000000000000000000009D /* SettingsWindowController.swift */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000009A /* SoundPanePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPanePreferences.swift; sourceTree = "<group>"; };
+		A1000000000000000000009D /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		A10000000000000000000098 /* System */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000008C /* LaunchAtLogin.swift */,
+			);
+			path = System;
 			sourceTree = "<group>";
 		};
 		A1000000000000000000004A /* SoundPane */ = {
@@ -165,6 +222,7 @@
 				A1000000000000000000004B /* Model */,
 				A1000000000000000000004C /* Audio */,
 				A1000000000000000000004D /* Persistence */,
+				A10000000000000000000098 /* System */,
 				A1000000000000000000004E /* UI */,
 			);
 			path = SoundPane;
@@ -179,6 +237,7 @@
 				A1000000000000000000002D /* SettingsStoreTests.swift */,
 				A1000000000000000000002F /* SampleRendererTests.swift */,
 				A10000000000000000000031 /* SoundPaneModelTests.swift */,
+				A1000000000000000000007B /* InstalledAudioAppCatalogTests.swift */,
 			);
 			path = SoundPaneTests;
 			sourceTree = "<group>";
@@ -296,6 +355,8 @@
 				A10000000000000000000007 /* ProcessIdentity.swift in Sources */,
 				A1000000000000000000000A /* RouteResolver.swift in Sources */,
 				A1000000000000000000000D /* AudioSessionModel.swift in Sources */,
+				A10000000000000000000076 /* InstalledAudioAppCatalog.swift in Sources */,
+				A10000000000000000000079 /* BuildInfo.swift in Sources */,
 				A10000000000000000000010 /* SettingsStore.swift in Sources */,
 				A10000000000000000000013 /* AudioRouting.swift in Sources */,
 				A10000000000000000000016 /* SampleRenderer.swift in Sources */,
@@ -305,6 +366,16 @@
 				A10000000000000000000073 /* SoundPaneRender.c in Sources */,
 				A10000000000000000000022 /* SoundPaneModel.swift in Sources */,
 				A10000000000000000000025 /* MenuBarPanel.swift in Sources */,
+				A1000000000000000000007E /* ControlCenterChrome.swift in Sources */,
+				A10000000000000000000081 /* AddAppSheet.swift in Sources */,
+				A10000000000000000000084 /* SystemOutputCard.swift in Sources */,
+				A10000000000000000000087 /* SystemVolumeControl.swift in Sources */,
+				A1000000000000000000008A /* AudioCapturePermission.swift in Sources */,
+				A1000000000000000000008D /* LaunchAtLogin.swift in Sources */,
+				A10000000000000000000093 /* SettingsPanel.swift in Sources */,
+				A10000000000000000000096 /* MenuBarController.swift in Sources */,
+				A10000000000000000000099 /* SoundPanePreferences.swift in Sources */,
+				A1000000000000000000009C /* SettingsWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -316,6 +387,8 @@
 				A10000000000000000000008 /* ProcessIdentity.swift in Sources */,
 				A1000000000000000000000B /* RouteResolver.swift in Sources */,
 				A1000000000000000000000E /* AudioSessionModel.swift in Sources */,
+				A10000000000000000000077 /* InstalledAudioAppCatalog.swift in Sources */,
+				A1000000000000000000007A /* BuildInfo.swift in Sources */,
 				A10000000000000000000011 /* SettingsStore.swift in Sources */,
 				A10000000000000000000014 /* AudioRouting.swift in Sources */,
 				A10000000000000000000017 /* SampleRenderer.swift in Sources */,
@@ -325,12 +398,23 @@
 				A10000000000000000000074 /* SoundPaneRender.c in Sources */,
 				A10000000000000000000023 /* SoundPaneModel.swift in Sources */,
 				A10000000000000000000026 /* MenuBarPanel.swift in Sources */,
+				A1000000000000000000007F /* ControlCenterChrome.swift in Sources */,
+				A10000000000000000000082 /* AddAppSheet.swift in Sources */,
+				A10000000000000000000085 /* SystemOutputCard.swift in Sources */,
+				A10000000000000000000088 /* SystemVolumeControl.swift in Sources */,
+				A1000000000000000000008B /* AudioCapturePermission.swift in Sources */,
+				A1000000000000000000008E /* LaunchAtLogin.swift in Sources */,
+				A10000000000000000000094 /* SettingsPanel.swift in Sources */,
+				A10000000000000000000097 /* MenuBarController.swift in Sources */,
+				A1000000000000000000009B /* SoundPanePreferences.swift in Sources */,
+				A1000000000000000000009E /* SettingsWindowController.swift in Sources */,
 				A10000000000000000000028 /* ProcessIdentityTests.swift in Sources */,
 				A1000000000000000000002A /* RouteResolverTests.swift in Sources */,
 				A1000000000000000000002C /* AudioSessionModelTests.swift in Sources */,
 				A1000000000000000000002E /* SettingsStoreTests.swift in Sources */,
 				A10000000000000000000030 /* SampleRendererTests.swift in Sources */,
 				A10000000000000000000032 /* SoundPaneModelTests.swift in Sources */,
+				A1000000000000000000007C /* InstalledAudioAppCatalogTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

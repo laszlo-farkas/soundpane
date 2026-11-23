@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 final class AudioSessionModel {
@@ -5,10 +6,16 @@ final class AudioSessionModel {
 
     let recentWindow: TimeInterval
     private(set) var settings: [String: AppAudioSetting]
+    private(set) var pinnedApps: [PinnedApp]
     private var tracked: [String: TrackedApp] = [:]
 
-    init(settings: [String: AppAudioSetting] = [:], recentWindow: TimeInterval = AudioSessionModel.defaultRecentWindow) {
+    init(
+        settings: [String: AppAudioSetting] = [:],
+        pinnedApps: [PinnedApp] = [],
+        recentWindow: TimeInterval = AudioSessionModel.defaultRecentWindow
+    ) {
         self.recentWindow = recentWindow
+        self.pinnedApps = pinnedApps
         self.settings = settings.filter { !$0.value.isPassthrough }
     }
 
@@ -35,6 +42,20 @@ final class AudioSessionModel {
         settings.removeAll()
     }
 
+    func pinApp(_ app: PinnedApp) {
+        guard !pinnedApps.contains(where: { $0.bundleID == app.bundleID }) else { return }
+        pinnedApps.append(app)
+    }
+
+    func movePinnedApps(from source: IndexSet, to destination: Int) {
+        pinnedApps.move(fromOffsets: source, toOffset: destination)
+    }
+
+    func unpinApp(bundleID: String) {
+        pinnedApps.removeAll { $0.bundleID == bundleID }
+        settings.removeValue(forKey: bundleID)
+    }
+
     func ingest(_ processes: [ProcessSnapshot], now: Date) {
         let listed = processes.filter {
             ProcessIdentity.shouldList(bundleID: $0.bundleID, executableName: $0.executableName, pid: $0.pid)
@@ -51,6 +72,7 @@ final class AudioSessionModel {
             grouped[key, default: []].append(process)
         }
 
+        let pinnedIDs = Set(pinnedApps.map(\.bundleID))
         var seen = Set<String>()
         for (key, members) in grouped {
             guard let chosen = ProcessIdentity.preferredMember(members) else { continue }
@@ -80,28 +102,94 @@ final class AudioSessionModel {
         }
 
         tracked = tracked.filter { key, entry in
-            entry.isProducingAudio || isRecent(entry, now: now) || settings[key] != nil
+            entry.isProducingAudio
+                || isRecent(entry, now: now)
+                || settings[key] != nil
+                || pinnedIDs.contains(key)
         }
     }
 
     func rows(devices: [OutputDeviceSnapshot], defaultOutputUID: String?, now: Date) -> [AppRowState] {
-        tracked.values.compactMap { entry in
-            guard entry.isProducingAudio || isRecent(entry, now: now) else { return nil }
-            let setting = setting(for: entry.bundleID)
-            let resolution = RouteResolver.resolve(setting: setting, devices: devices, defaultOutputUID: defaultOutputUID)
-            return AppRowState(
-                bundleID: entry.bundleID,
-                displayName: entry.displayName,
-                pid: entry.pid,
-                isProducingAudio: entry.isProducingAudio,
-                setting: setting,
-                fallbackNote: resolution.fallbackNote
+        let result = pinnedApps.map { pin -> AppRowState in
+            if let entry = tracked[pin.bundleID] {
+                return rowState(
+                    for: entry,
+                    devices: devices,
+                    defaultOutputUID: defaultOutputUID,
+                    isAwaitingAudio: !entry.isProducingAudio,
+                    isPinned: true
+                )
+            }
+            let pid = NSRunningApplication.runningApplications(withBundleIdentifier: pin.bundleID).first?.processIdentifier ?? 0
+            return rowState(
+                bundleID: pin.bundleID,
+                displayName: pin.displayName,
+                pid: pid,
+                isProducingAudio: false,
+                devices: devices,
+                defaultOutputUID: defaultOutputUID,
+                isAwaitingAudio: true,
+                isPinned: true
             )
         }
-        .sorted { lhs, rhs in
+        return sortRows(result)
+    }
+
+    private func rowState(
+        for entry: TrackedApp,
+        devices: [OutputDeviceSnapshot],
+        defaultOutputUID: String?,
+        isAwaitingAudio: Bool,
+        isPinned: Bool
+    ) -> AppRowState {
+        rowState(
+            bundleID: entry.bundleID,
+            displayName: entry.displayName,
+            pid: entry.pid,
+            isProducingAudio: entry.isProducingAudio,
+            devices: devices,
+            defaultOutputUID: defaultOutputUID,
+            isAwaitingAudio: isAwaitingAudio,
+            isPinned: isPinned
+        )
+    }
+
+    private func rowState(
+        bundleID: String,
+        displayName: String,
+        pid: Int32,
+        isProducingAudio: Bool,
+        devices: [OutputDeviceSnapshot],
+        defaultOutputUID: String?,
+        isAwaitingAudio: Bool,
+        isPinned: Bool
+    ) -> AppRowState {
+        let setting = setting(for: bundleID)
+        let resolution = RouteResolver.resolve(setting: setting, devices: devices, defaultOutputUID: defaultOutputUID)
+        return AppRowState(
+            bundleID: bundleID,
+            displayName: displayName,
+            pid: pid,
+            isProducingAudio: isProducingAudio,
+            isAwaitingAudio: isAwaitingAudio,
+            isPinned: isPinned,
+            setting: setting,
+            fallbackNote: resolution.fallbackNote
+        )
+    }
+
+    private func sortRows(_ rows: [AppRowState]) -> [AppRowState] {
+        rows.sorted { lhs, rhs in
             if lhs.isProducingAudio != rhs.isProducingAudio {
                 return lhs.isProducingAudio && !rhs.isProducingAudio
             }
+            let lhsPin = pinnedApps.firstIndex { $0.bundleID == lhs.bundleID }
+            let rhsPin = pinnedApps.firstIndex { $0.bundleID == rhs.bundleID }
+            if let lhsPin, let rhsPin, lhsPin != rhsPin {
+                return lhsPin < rhsPin
+            }
+            if lhsPin != nil, rhsPin == nil { return true }
+            if lhsPin == nil, rhsPin != nil { return false }
             let nameOrder = lhs.displayName.localizedCaseInsensitiveCompare(rhs.displayName)
             if nameOrder != .orderedSame { return nameOrder == .orderedAscending }
             return lhs.bundleID < rhs.bundleID

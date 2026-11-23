@@ -30,7 +30,7 @@ final class SoundPaneModelTests: XCTestCase {
         harness.system.deviceList = [harness.speakers, harness.headphones]
         harness.system.defaultUID = harness.speakers.uid
         harness.system.processList = [harness.playing("us.zoom.xos", "zoom.us")]
-        let model = harness.makeModel()
+        let model = harness.makeModel(pinned: [PinnedApp(bundleID: "us.zoom.xos", displayName: "zoom.us")])
         model.setOutputDevice(bundleID: "us.zoom.xos", uid: harness.headphones.uid, name: harness.headphones.name)
 
         harness.system.deviceList = [harness.speakers]
@@ -71,7 +71,7 @@ final class SoundPaneModelTests: XCTestCase {
         harness.system.deviceList = [harness.speakers]
         harness.system.defaultUID = harness.speakers.uid
         harness.system.processList = [harness.playing("com.spotify.client", "Spotify", id: 1, pid: 10)]
-        let model = harness.makeModel()
+        let model = harness.makeModel(pinned: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
         model.setMuted(bundleID: "com.spotify.client", isMuted: true)
 
         harness.system.processList = []
@@ -105,19 +105,26 @@ final class SoundPaneModelTests: XCTestCase {
         XCTAssertTrue(harness.store.load().isEmpty)
     }
 
-    func testRecentRowDisappearsAfterTheWindow() {
+    func testPinnedAppRemainsAfterTheRecentWindow() {
         let harness = Harness()
         harness.system.deviceList = [harness.speakers]
         harness.system.defaultUID = harness.speakers.uid
         harness.system.processList = [harness.playing("com.spotify.client", "Spotify")]
-        let model = harness.makeModel()
+        let model = harness.makeModel(pinned: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
         harness.system.processList = []
         model.refresh()
         XCTAssertEqual(model.rows.map(\.bundleID), ["com.spotify.client"])
 
         harness.clock.date = harness.clock.date.addingTimeInterval(181)
         model.refresh()
-        XCTAssertTrue(model.rows.isEmpty)
+        XCTAssertEqual(model.rows.map(\.bundleID), ["com.spotify.client"])
+    }
+
+    func testPinnedAppsReloadFromStorage() {
+        let harness = Harness()
+        harness.store.savePinned([PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
+        let model = harness.makeModel()
+        XCTAssertEqual(model.rows.map(\.bundleID), ["com.spotify.client"])
     }
 
     func testAFailedStartIsRetriedOnTheNextRefresh() {
@@ -147,7 +154,7 @@ final class SoundPaneModelTests: XCTestCase {
         harness.system.deviceList = [harness.speakers]
         harness.system.defaultUID = harness.speakers.uid
         harness.system.processList = [harness.playing("com.spotify.client", "Spotify")]
-        let first = harness.makeModel()
+        let first = harness.makeModel(pinned: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
         first.setVolume(bundleID: "com.spotify.client", volume: 0.4)
         first.shutdown()
 
@@ -170,7 +177,10 @@ private final class Harness {
         store = SettingsStore(storage: MemoryStore())
     }
 
-    func makeModel() -> SoundPaneModel {
+    func makeModel(pinned: [PinnedApp] = []) -> SoundPaneModel {
+        if !pinned.isEmpty {
+            store.savePinned(pinned)
+        }
         let clock = clock
         return SoundPaneModel(
             store: store,
@@ -215,6 +225,35 @@ private final class FakeSystem: SystemAudioProviding {
     func outputDevices() -> [OutputDeviceSnapshot] { deviceList }
 
     func defaultOutputUID() -> String? { defaultUID }
+
+    var systemVolume: Double = 1
+    var systemMuted = false
+
+    func systemOutputState() -> SystemOutputState {
+        let device = deviceList.first(where: { $0.uid == defaultUID }) ?? deviceList.first
+        return SystemOutputState(
+            volume: systemVolume,
+            isMuted: systemMuted,
+            outputDeviceUID: device?.uid,
+            outputDeviceName: device?.name,
+            canControlVolume: true
+        )
+    }
+
+    func setSystemVolume(_ volume: Double) -> Bool {
+        systemVolume = volume
+        return true
+    }
+
+    func setSystemMuted(_ isMuted: Bool) -> Bool {
+        systemMuted = isMuted
+        return true
+    }
+
+    func setDefaultOutputDevice(uid: String) -> Bool {
+        defaultUID = uid
+        return true
+    }
 
     func observeSleep(willSleep: @escaping () -> Void, didWake: @escaping () -> Void) {}
 

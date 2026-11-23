@@ -39,6 +39,17 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertTrue(SettingsStore(storage: memory).load().isEmpty)
     }
 
+    func testPinnedAppsRoundTrip() {
+        let memory = MemoryStore()
+        let store = SettingsStore(storage: memory)
+        let pins = [
+            PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify"),
+            PinnedApp(bundleID: "com.apple.Music", displayName: "Music"),
+        ]
+        store.savePinned(pins)
+        XCTAssertEqual(SettingsStore(storage: memory).loadPinned(), pins)
+    }
+
     func testUserDefaultsRoundTrip() {
         let suite = "SoundPaneTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

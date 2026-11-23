@@ -39,13 +39,33 @@ final class MemoryStore: KeyValueStoring {
 
 final class SettingsStore {
     static let storageKey = "appAudioSettings"
+    static let pinnedAppsKey = "pinnedApps"
 
     private let storage: KeyValueStoring
     private let key: String
+    private let pinnedKey: String
 
-    init(storage: KeyValueStoring = UserDefaultsStore(), key: String = SettingsStore.storageKey) {
+    init(
+        storage: KeyValueStoring = UserDefaultsStore(),
+        key: String = SettingsStore.storageKey,
+        pinnedKey: String = SettingsStore.pinnedAppsKey
+    ) {
         self.storage = storage
         self.key = key
+        self.pinnedKey = pinnedKey
+    }
+
+    func loadPinned() -> [PinnedApp] {
+        guard let data = storage.data(forKey: pinnedKey),
+              let pins = try? JSONDecoder().decode([PinnedApp].self, from: data) else {
+            return []
+        }
+        return pins
+    }
+
+    func savePinned(_ pinned: [PinnedApp]) {
+        guard let data = try? JSONEncoder().encode(pinned) else { return }
+        storage.setData(data, forKey: pinnedKey)
     }
 
     func load() -> [String: AppAudioSetting] {

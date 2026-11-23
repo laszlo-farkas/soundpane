@@ -73,12 +73,13 @@ enum CoreAudioProperty {
     static func uint32(
         _ objectID: AudioObjectID,
         _ selector: AudioObjectPropertySelector,
-        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+        element: UInt32 = kAudioObjectPropertyElementMain
     ) -> UInt32? {
         var address = AudioObjectPropertyAddress(
             mSelector: selector,
             mScope: scope,
-            mElement: kAudioObjectPropertyElementMain
+            mElement: element
         )
         var value: UInt32 = 0
         var size = UInt32(MemoryLayout<UInt32>.size)
@@ -95,6 +96,22 @@ enum CoreAudioProperty {
         (uint32(objectID, selector) ?? 0) != 0
     }
 
+    static func processObjectID(forPID pid: pid_t) -> AudioObjectID? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var pidCopy = pid
+        var objectID = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        let status = withUnsafePointer(to: &pidCopy) { pointer in
+            AudioObjectGetPropertyData(system, &address, UInt32(MemoryLayout<pid_t>.size), pointer, &size, &objectID)
+        }
+        guard status == noErr, objectID != kAudioObjectUnknown else { return nil }
+        return objectID
+    }
+
     static func pid(_ objectID: AudioObjectID) -> pid_t? {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioProcessPropertyPID,
@@ -109,10 +126,33 @@ enum CoreAudioProperty {
         return value
     }
 
-    static func float64(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Float64? {
+    static func float32(
+        _ objectID: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+        element: UInt32 = kAudioObjectPropertyElementMain
+    ) -> Float32? {
         var address = AudioObjectPropertyAddress(
             mSelector: selector,
-            mScope: kAudioObjectPropertyScopeGlobal,
+            mScope: scope,
+            mElement: element
+        )
+        var value: Float32 = 0
+        var size = UInt32(MemoryLayout<Float32>.size)
+        guard AudioObjectGetPropertyData(objectID, &address, 0, nil, &size, &value) == noErr else {
+            return nil
+        }
+        return value
+    }
+
+    static func float64(
+        _ objectID: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> Float64? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
             mElement: kAudioObjectPropertyElementMain
         )
         var value: Float64 = 0
@@ -121,6 +161,81 @@ enum CoreAudioProperty {
             return nil
         }
         return value
+    }
+
+    static func setFloat32(
+        _ objectID: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        value: Float32,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+        element: UInt32 = kAudioObjectPropertyElementMain
+    ) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
+            mElement: element
+        )
+        var scalar = value
+        let size = UInt32(MemoryLayout<Float32>.size)
+        return AudioObjectSetPropertyData(objectID, &address, 0, nil, size, &scalar) == noErr
+    }
+
+    static func hasProperty(
+        _ objectID: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+        element: UInt32 = kAudioObjectPropertyElementMain
+    ) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
+            mElement: element
+        )
+        return AudioObjectHasProperty(objectID, &address)
+    }
+
+    static func setFloat64(
+        _ objectID: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        value: Float64,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var scalar = value
+        let size = UInt32(MemoryLayout<Float64>.size)
+        return AudioObjectSetPropertyData(objectID, &address, 0, nil, size, &scalar) == noErr
+    }
+
+    static func setUInt32(
+        _ objectID: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        value: UInt32,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+        element: UInt32 = kAudioObjectPropertyElementMain
+    ) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
+            mElement: element
+        )
+        var raw = value
+        let size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectSetPropertyData(objectID, &address, 0, nil, size, &raw) == noErr
+    }
+
+    static func setDefaultOutputDevice(_ deviceID: AudioObjectID) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var target = deviceID
+        let size = UInt32(MemoryLayout<AudioObjectID>.size)
+        return AudioObjectSetPropertyData(system, &address, 0, nil, size, &target) == noErr
     }
 
     static func objectID(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySelector) -> AudioObjectID? {

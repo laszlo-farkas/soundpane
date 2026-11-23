@@ -6,9 +6,17 @@ It does this with Core Audio process taps. There is no kernel extension, no virt
 
 ## Run
 
-Open `SoundPane.xcodeproj` and run the **SoundPane** scheme. The first time an adjusted app plays, macOS asks for permission to capture system audio. Allow SoundPane under **System Settings › Privacy & Security › System Audio Recording Only**. The name of that pane can vary slightly by macOS version. Audio is not recorded or saved.
+Open `SoundPane.xcodeproj` and run the **SoundPane** scheme. On first launch, macOS asks for permission to capture system audio. Allow SoundPane under **System Settings › Privacy & Security › System Audio Recording Only**. The name of that pane can vary slightly by macOS version. Audio is not recorded or saved.
 
-SoundPane has no Dock icon. The speaker in the menu bar opens the panel. Quit is at the bottom of the panel.
+To always run the latest Debug build from the terminal (stops any running copy, rebuilds, relaunches):
+
+```bash
+./scripts/run-latest.sh
+```
+
+In Debug builds the panel header shows **Debug build** and the time the binary was last built so you can confirm you are not looking at an old process.
+
+SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings…** and **Quit SoundPane**.
 
 ```bash
 xcodebuild -project SoundPane.xcodeproj -scheme SoundPane -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO
@@ -20,11 +28,17 @@ Logs from the audio engine use the subsystem `com.laszlofarkas.soundpane` in Con
 
 ## What the panel does
 
-- Apps that are playing, and apps that played in the last three minutes, are listed.
-- Each row has a volume slider (0–100%), a mute button, and an output picker. **System Output** follows the current default device.
+The panel opens under the menu bar icon. At the top there is a **system output** row (volume, mute, default device picker), then **Apps** for pinned entries.
+
+- **⚙ Settings** opens a normal macOS settings window (version info, **Open at login**, and **Pinned Apps**). Pin, remove, scroll, and **drag** by the row handle to reorder; order is saved and used in the menu bar list.
+- **+** adds apps from an installed-app picker. Only pinned apps appear in the panel. The list is saved across launches.
+- When a pinned app plays, its row updates live. Other apps never appear on their own.
+- Each row has a volume slider (0–100%), a mute button, and an output picker on the right. **System Output** follows the current default device.
+- **↺** (**Reset All to System Volume**) clears every saved volume, mute, and output choice.
 - Settings are stored in UserDefaults by the parent app's bundle ID. Chrome helpers and Safari's WebKit processes are saved as Chrome and Safari. A tool with no bundle ID is stored as `exec:` plus its executable name.
 - The saved volume, mute, and device are applied again when that app plays. If the device is unplugged, SoundPane uses the system output and moves back when the device returns.
-- **Reset All to System Volume** clears every saved volume, mute, and output choice.
+
+On macOS 26 and later the panel uses the system **glass** surface; on earlier releases it uses vibrancy matched to menu bar popovers.
 
 ## Manual test
 
@@ -40,5 +54,5 @@ Run the **SoundPane** scheme on macOS 14.2 or later, signed as you ship it. Conf
 6. Switch the headset between 44.1 kHz and 48 kHz, and switch the system default output while a custom level is active. Pitch stays correct, and an untapped app keeps playing.
 7. Sleep for at least a minute with a custom level active, including while Bluetooth is connected. Wake, unlock, and wait 10 seconds. Audio, level, and device match what you set. Immediately sleep again and wake again. Nothing stays silent.
 8. Deny System Audio Recording, then allow it. The app must keep playing at the original level while denied, and the slider must apply after Allow without a relaunch. A failed tap must never be the only copy.
-9. Quit from the panel. Every app returns to full system output immediately. Force-quit SoundPane from Activity Monitor and confirm the same. Reset All clears volume, mute, and device together.
+9. Quit from the menu bar icon’s context menu. Every app returns to full system output immediately. Force-quit SoundPane from Activity Monitor and confirm the same. Reset All clears volume, mute, and device together. Opening the panel and clicking the desktop dismisses it without quitting.
 10. Leave two adjusted apps running for several minutes. Activity Monitor: SoundPane should sit well under a few percent CPU with the panel closed, and at about zero extra CPU when every app is at passthrough. No fan spin, no coreaudiod overload, no dropouts when a third untapped app plays.
