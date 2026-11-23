@@ -6,12 +6,11 @@ It does this with Core Audio process taps. There is no kernel extension, no virt
 
 ## Run
 
-Open `apps/soundpane/SoundPane.xcodeproj` and run the **SoundPane** scheme. The first time an adjusted app plays, macOS asks for permission to capture system audio. Allow SoundPane under **System Settings › Privacy & Security › System Audio Recording Only**. The name of that pane can vary slightly by macOS version. Audio is not recorded or saved.
+Open `SoundPane.xcodeproj` and run the **SoundPane** scheme. The first time an adjusted app plays, macOS asks for permission to capture system audio. Allow SoundPane under **System Settings › Privacy & Security › System Audio Recording Only**. The name of that pane can vary slightly by macOS version. Audio is not recorded or saved.
 
 SoundPane has no Dock icon. The speaker in the menu bar opens the panel. Quit is at the bottom of the panel.
 
 ```bash
-cd apps/soundpane
 xcodebuild -project SoundPane.xcodeproj -scheme SoundPane -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO
 ```
 
