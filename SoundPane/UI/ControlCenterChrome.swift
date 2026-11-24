@@ -151,28 +151,15 @@ private final class PopoverBorderOverlayView: NSView {
 }
 
 extension View {
+    /// System popover chrome: `NSVisualEffectView` popover material (Liquid Glass when built with a macOS 26 SDK).
     @ViewBuilder
-    fileprivate func legacyPopoverSurface<S: Shape>(shape: S) -> some View {
+    func nativeMenuBarPopoverSurface() -> some View {
+        let shape = RoundedRectangle(cornerRadius: ControlCenterMetrics.panelCornerRadius, style: .continuous)
         background {
             shape.fill(.clear)
                 .background(LegacyPopoverMaterial(cornerRadius: ControlCenterMetrics.panelCornerRadius))
                 .overlay(shape.strokeBorder(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 1))
         }
-    }
-
-    /// System popover chrome: Liquid Glass on macOS 26+, `NSVisualEffectView` popover material below.
-    @ViewBuilder
-    func nativeMenuBarPopoverSurface() -> some View {
-        let shape = RoundedRectangle(cornerRadius: ControlCenterMetrics.panelCornerRadius, style: .continuous)
-        #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000
-        if #available(macOS 26.0, *) {
-            glassEffect(.regular, in: shape)
-        } else {
-            legacyPopoverSurface(shape: shape)
-        }
-        #else
-        legacyPopoverSurface(shape: shape)
-        #endif
     }
 }
 
