@@ -18,7 +18,7 @@ final class AudioSessionModelTests: XCTestCase {
         XCTAssertEqual(rows.map(\.bundleID), ["com.spotify.client"])
         XCTAssertEqual(rows.first?.pid, 10)
 
-        let routes = model.routes(devices: [speakers], defaultOutputUID: speakers.uid)
+        let routes = model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now)
         XCTAssertEqual(routes, [
             RouteRequest(bundleID: "com.spotify.client", processObjectIDs: [1, 2], gain: rows[0].setting.gain, outputDeviceUID: speakers.uid),
         ])
@@ -31,10 +31,26 @@ final class AudioSessionModelTests: XCTestCase {
         model.ingest([], now: start.addingTimeInterval(10))
 
         XCTAssertEqual(model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: start.addingTimeInterval(10)).map(\.bundleID), ["com.spotify.client"])
-        XCTAssertTrue(model.routes(devices: [speakers], defaultOutputUID: speakers.uid).isEmpty)
+        XCTAssertTrue(model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: start.addingTimeInterval(10)).isEmpty)
 
         let later = start.addingTimeInterval(10 + 181)
         XCTAssertEqual(model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: later).map(\.bundleID), ["com.spotify.client"])
+    }
+
+    func testRouteHoldKeepsRoutingAcrossBriefOutputSilence() {
+        let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
+        let now = Date(timeIntervalSince1970: 5_000)
+        model.ingest([playing("com.spotify.client", "Spotify")], now: now)
+        model.setOutputDevice(bundleID: "com.spotify.client", uid: headphones.uid, name: headphones.name)
+        model.ingest([], now: now.addingTimeInterval(0.2))
+        let routes = model.routes(
+            devices: [speakers, headphones],
+            defaultOutputUID: speakers.uid,
+            now: now.addingTimeInterval(0.2),
+            isOutputAvailable: { $0 == self.headphones.uid || $0 == self.speakers.uid }
+        )
+        XCTAssertEqual(routes.first?.outputDeviceUID, headphones.uid)
+        XCTAssertFalse(routes.isEmpty)
     }
 
     func testSavedRouteReturnsWhenTheAppPlaysAgain() {
@@ -42,11 +58,11 @@ final class AudioSessionModelTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 100)
         model.ingest([playing("us.zoom.xos", "zoom.us", id: 4)], now: now)
         model.setOutputDevice(bundleID: "us.zoom.xos", uid: headphones.uid, name: headphones.name)
-        model.ingest([], now: now.addingTimeInterval(1))
-        XCTAssertTrue(model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid).isEmpty)
+        model.ingest([], now: now.addingTimeInterval(2))
+        XCTAssertTrue(model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now.addingTimeInterval(2)).isEmpty)
 
-        model.ingest([playing("us.zoom.xos", "zoom.us", id: 9, pid: 90)], now: now.addingTimeInterval(2))
-        let routes = model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid)
+        model.ingest([playing("us.zoom.xos", "zoom.us", id: 9, pid: 90)], now: now.addingTimeInterval(3))
+        let routes = model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now.addingTimeInterval(3))
         XCTAssertEqual(routes.first?.processObjectIDs, [9])
         XCTAssertEqual(routes.first?.outputDeviceUID, headphones.uid)
         XCTAssertEqual(routes.first?.gain, 1)
@@ -58,14 +74,14 @@ final class AudioSessionModelTests: XCTestCase {
         model.ingest([playing("us.zoom.xos", "zoom.us")], now: now)
         model.setOutputDevice(bundleID: "us.zoom.xos", uid: headphones.uid, name: headphones.name)
 
-        let away = model.routes(devices: [speakers], defaultOutputUID: speakers.uid)
+        let away = model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now)
         XCTAssertEqual(away.first?.outputDeviceUID, speakers.uid)
         let awayRow = model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: now).first
         XCTAssertEqual(awayRow?.fallbackNote, "Using system output until Headphones returns.")
         XCTAssertEqual(awayRow?.outputPickerSelection, speakers.uid)
         XCTAssertEqual(model.setting(for: "us.zoom.xos").outputDeviceUID, headphones.uid)
 
-        let back = model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid)
+        let back = model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now)
         XCTAssertEqual(back.first?.outputDeviceUID, headphones.uid)
         let backRow = model.rows(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now).first
         XCTAssertNil(backRow?.fallbackNote)
@@ -87,7 +103,7 @@ final class AudioSessionModelTests: XCTestCase {
         model.setMuted(bundleID: "com.spotify.client", isMuted: true)
         model.resetAll()
         XCTAssertTrue(model.settings.isEmpty)
-        XCTAssertTrue(model.routes(devices: [speakers], defaultOutputUID: speakers.uid).isEmpty)
+        XCTAssertTrue(model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now).isEmpty)
     }
 
     func testHelpersRouteAndSaveAsTheParent() {
@@ -104,7 +120,7 @@ final class AudioSessionModelTests: XCTestCase {
         model.setVolume(bundleID: "com.google.Chrome", volume: 0.4)
         model.setVolume(bundleID: "com.apple.Safari", volume: 0.5)
 
-        let routes = model.routes(devices: [speakers], defaultOutputUID: speakers.uid)
+        let routes = model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now)
         XCTAssertEqual(routes.map(\.bundleID), ["com.apple.Safari", "com.google.Chrome"])
         XCTAssertEqual(routes.first { $0.bundleID == "com.google.Chrome" }?.processObjectIDs, [1, 2])
         XCTAssertEqual(routes.first { $0.bundleID == "com.apple.Safari" }?.processObjectIDs, [3])

@@ -3,6 +3,8 @@ import Foundation
 
 final class AudioSessionModel {
     static let defaultRecentWindow: TimeInterval = 180
+    /// Keeps an active process tap across brief HAL churn while audio is still playing (default output changes, BT setup).
+    static let routeHoldInterval: TimeInterval = 1
 
     let recentWindow: TimeInterval
     private(set) var settings: [String: AppAudioSetting]
@@ -88,9 +90,11 @@ final class AudioSessionModel {
             )
             entry.displayName = chosen.displayName
             entry.pid = chosen.pid
+            let objectIDs = producing.map(\.processObjectID).sorted()
             entry.isProducingAudio = !producing.isEmpty
-            entry.processObjectIDs = producing.map(\.processObjectID).sorted()
-            if entry.isProducingAudio {
+            entry.processObjectIDs = objectIDs
+            if !objectIDs.isEmpty {
+                entry.heldProcessObjectIDs = objectIDs
                 entry.lastProducedAt = now
             }
             tracked[key] = entry
@@ -201,20 +205,48 @@ final class AudioSessionModel {
         }
     }
 
-    func routes(devices: [OutputDeviceSnapshot], defaultOutputUID: String?) -> [RouteRequest] {
+    func routes(
+        devices: [OutputDeviceSnapshot],
+        defaultOutputUID: String?,
+        now: Date,
+        isOutputAvailable: ((String) -> Bool)? = nil
+    ) -> [RouteRequest] {
         tracked.values.compactMap { entry in
-            guard entry.isProducingAudio, !entry.processObjectIDs.isEmpty else { return nil }
+            let objectIDs = activeRouteProcessObjectIDs(entry, now: now)
+            guard !objectIDs.isEmpty else { return nil }
             let setting = setting(for: entry.bundleID)
-            let resolution = RouteResolver.resolve(setting: setting, devices: devices, defaultOutputUID: defaultOutputUID)
+            let resolution = RouteResolver.resolve(
+                setting: setting,
+                devices: devices,
+                defaultOutputUID: defaultOutputUID,
+                isOutputAvailable: isOutputAvailable
+            )
             guard resolution.shouldIntercept, let uid = resolution.outputDeviceUID else { return nil }
             return RouteRequest(
                 bundleID: entry.bundleID,
-                processObjectIDs: entry.processObjectIDs,
+                processObjectIDs: objectIDs,
                 gain: resolution.gain,
                 outputDeviceUID: uid
             )
         }
         .sorted { $0.bundleID < $1.bundleID }
+    }
+
+    private func activeRouteProcessObjectIDs(_ entry: TrackedApp, now: Date) -> [UInt32] {
+        if entry.isProducingAudio, !entry.processObjectIDs.isEmpty {
+            return entry.processObjectIDs
+        }
+        // Hold is only for apps explicitly routed away from the system default (e.g. AirPods during output churn).
+        guard setting(for: entry.bundleID).outputDeviceUID != nil else { return [] }
+        guard isWithinRouteHold(entry, now: now), !entry.heldProcessObjectIDs.isEmpty else {
+            return []
+        }
+        return entry.heldProcessObjectIDs
+    }
+
+    private func isWithinRouteHold(_ entry: TrackedApp, now: Date) -> Bool {
+        guard let last = entry.lastProducedAt else { return false }
+        return now.timeIntervalSince(last) <= Self.routeHoldInterval
     }
 
     private func update(_ bundleID: String, _ change: (inout AppAudioSetting) -> Void) {
@@ -245,5 +277,6 @@ private struct TrackedApp {
     var pid: Int32
     var isProducingAudio: Bool
     var processObjectIDs: [UInt32]
+    var heldProcessObjectIDs: [UInt32] = []
     var lastProducedAt: Date?
 }

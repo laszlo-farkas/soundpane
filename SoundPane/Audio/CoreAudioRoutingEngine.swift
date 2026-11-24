@@ -8,18 +8,22 @@ import os
 final class CoreAudioRoutingEngine: AudioRoutingEngine {
     private let logger = Logger(subsystem: SoundPaneIdentity.bundleID, category: "engine")
     private var live: [String: LiveRoute] = [:]
+    private var pendingStops: [String: DispatchWorkItem] = [:]
     private(set) var statusMessage: String?
     var onDevicePropertiesChanged: (() -> Void)?
+
+    private let routeReleaseDelay: TimeInterval = 0.45
 
     func sync(routes: [RouteRequest]) -> Set<String> {
         let wanted = Set(routes.map(\.bundleID))
         for bundleID in live.keys where !wanted.contains(bundleID) {
-            stop(bundleID)
+            scheduleStop(bundleID)
         }
 
         var messages: [String] = []
         var started = Set<String>()
         for request in routes {
+            cancelPendingStop(request.bundleID)
             if let existing = live[request.bundleID], existing.matches(request) {
                 existing.setGain(request.gain)
                 started.insert(request.bundleID)
@@ -49,6 +53,7 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
     }
 
     func suspendAll() {
+        cancelAllPendingStops()
         for bundleID in Array(live.keys) {
             stop(bundleID)
         }
@@ -60,11 +65,31 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
     }
 
     private func stop(_ bundleID: String) {
+        cancelPendingStop(bundleID)
         guard let route = live[bundleID] else { return }
         route.teardown()
         if route.isFullyTornDown {
             live.removeValue(forKey: bundleID)
         }
+    }
+
+    private func scheduleStop(_ bundleID: String) {
+        cancelPendingStop(bundleID)
+        let work = DispatchWorkItem { [weak self] in
+            self?.stop(bundleID)
+        }
+        pendingStops[bundleID] = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + routeReleaseDelay, execute: work)
+    }
+
+    private func cancelPendingStop(_ bundleID: String) {
+        pendingStops[bundleID]?.cancel()
+        pendingStops.removeValue(forKey: bundleID)
+    }
+
+    private func cancelAllPendingStops() {
+        pendingStops.values.forEach { $0.cancel() }
+        pendingStops.removeAll()
     }
 }
 
@@ -80,7 +105,6 @@ private final class LiveRoute {
     private var bufferOffset: UInt32 = 0
     private var tapChannelCount: UInt32 = 0
     private var capturedRate: Float64 = 0
-    private var capturedOutputFormat: AudioStreamBasicDescription?
     private var retired = false
     private var watchers: [DeviceWatcher] = []
     private let logger: Logger
@@ -113,10 +137,18 @@ private final class LiveRoute {
 
     func matches(_ request: RouteRequest) -> Bool {
         guard !retired, procID != nil else { return false }
-        guard processObjectIDs == request.processObjectIDs, outputDeviceUID == request.outputDeviceUID else {
+        guard outputDeviceUID == request.outputDeviceUID,
+              Set(processObjectIDs) == Set(request.processObjectIDs) else {
             return false
         }
-        return deviceStillMatchesBuild()
+        guard hardwareDeviceID != kAudioObjectUnknown,
+              CoreAudioProperty.flag(hardwareDeviceID, kAudioDevicePropertyDeviceIsAlive) else {
+            return false
+        }
+        // Sample rate / stream format can flicker when another device becomes the system default.
+        // Rebuilding over the same output tears down the process tap and briefly unmutes the app on
+        // the system default, so we only re-route when the target device or capture set changes.
+        return true
     }
 
     func setGain(_ gain: Float) {
@@ -213,7 +245,6 @@ private final class LiveRoute {
             throw EngineFailure("The audio format could not be read, so this app was left on the system mix.", permission: false)
         }
         capturedRate = CoreAudioProperty.float64(hardwareID, kAudioDevicePropertyNominalSampleRate) ?? outputFormat.mSampleRate
-        capturedOutputFormat = outputFormat
         let coefficient = SampleRenderer.smoothingCoefficient(sampleRate: capturedRate > 0 ? capturedRate : placement.sampleRate)
         soundpane_render_state_set_gain(state, request.gain)
         setCoefficient(coefficient)
@@ -271,23 +302,6 @@ private final class LiveRoute {
         guard CoreAudioProperty.isFloat32(format) else {
             throw EngineFailure("The output device is not using 32-bit float audio, so this app was left on the system mix.", permission: false)
         }
-    }
-
-    private func deviceStillMatchesBuild() -> Bool {
-        guard hardwareDeviceID != kAudioObjectUnknown else { return false }
-        guard CoreAudioProperty.flag(hardwareDeviceID, kAudioDevicePropertyDeviceIsAlive) else { return false }
-        guard let rate = CoreAudioProperty.float64(hardwareDeviceID, kAudioDevicePropertyNominalSampleRate),
-              abs(rate - capturedRate) < 1 else {
-            return false
-        }
-        guard let format = CoreAudioProperty.streamFormat(hardwareDeviceID, scope: kAudioObjectPropertyScopeOutput),
-              let captured = capturedOutputFormat else {
-            return false
-        }
-        return format.mSampleRate == captured.mSampleRate
-            && format.mChannelsPerFrame == captured.mChannelsPerFrame
-            && format.mFormatFlags == captured.mFormatFlags
-            && format.mBitsPerChannel == captured.mBitsPerChannel
     }
 
     private func setCoefficient(_ coefficient: Float) {

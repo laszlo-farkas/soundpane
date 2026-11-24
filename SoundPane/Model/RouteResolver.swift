@@ -13,7 +13,8 @@ enum RouteResolver {
     static func resolve(
         setting: AppAudioSetting,
         devices: [OutputDeviceSnapshot],
-        defaultOutputUID: String?
+        defaultOutputUID: String?,
+        isOutputAvailable: ((String) -> Bool)? = nil
     ) -> RouteResolution {
         let gain = setting.gain
         guard !setting.isPassthrough else {
@@ -21,7 +22,7 @@ enum RouteResolver {
         }
 
         if let wanted = setting.outputDeviceUID {
-            if devices.contains(where: { $0.uid == wanted }) {
+            if devices.contains(where: { $0.uid == wanted }) || isOutputAvailable?(wanted) == true {
                 return RouteResolution(shouldIntercept: true, gain: gain, outputDeviceUID: wanted, fallbackNote: nil)
             }
             guard let fallback = availableUID(preferred: defaultOutputUID, devices: devices) else {

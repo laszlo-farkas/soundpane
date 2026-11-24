@@ -119,6 +119,12 @@ final class CoreAudioSystem: SystemAudioProviding {
         }
     }
 
+    func outputDeviceIsAvailable(uid: String) -> Bool {
+        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid) else { return false }
+        guard CoreAudioProperty.flag(deviceID, kAudioDevicePropertyDeviceIsAlive) else { return false }
+        return CoreAudioProperty.outputStreamCount(deviceID) > 0
+    }
+
     func outputDevices() -> [OutputDeviceSnapshot] {
         CoreAudioProperty.objectList(
             objectID: CoreAudioProperty.system,
@@ -187,6 +193,10 @@ final class CoreAudioSystem: SystemAudioProviding {
                 canControlVolume: levels?.canControlVolume ?? false,
                 headphoneAccessory: accessory
             )
+        }
+        .sorted { lhs, rhs in
+            if lhs.isSystemDefault != rhs.isSystemDefault { return lhs.isSystemDefault }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
         }
     }
 

@@ -30,6 +30,18 @@ final class RouteResolverTests: XCTestCase {
         XCTAssertEqual(resolution.gain, 0)
     }
 
+    func testChosenDeviceStaysWhenHALStillReportsIt() {
+        let setting = AppAudioSetting(volume: 1, isMuted: false, outputDeviceUID: headphones.uid, outputDeviceName: headphones.name)
+        let resolution = RouteResolver.resolve(
+            setting: setting,
+            devices: [speakers],
+            defaultOutputUID: speakers.uid,
+            isOutputAvailable: { $0 == self.headphones.uid }
+        )
+        XCTAssertEqual(resolution.outputDeviceUID, headphones.uid)
+        XCTAssertNil(resolution.fallbackNote)
+    }
+
     func testChosenDeviceIsUsedWhenPresent() {
         let setting = AppAudioSetting(volume: 1, isMuted: false, outputDeviceUID: headphones.uid, outputDeviceName: headphones.name)
         let resolution = RouteResolver.resolve(setting: setting, devices: [speakers, headphones], defaultOutputUID: speakers.uid)

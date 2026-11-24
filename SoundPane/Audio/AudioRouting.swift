@@ -23,6 +23,7 @@ protocol SystemAudioProviding: AnyObject {
     func stop()
     func processes() -> [ProcessSnapshot]
     func outputDevices() -> [OutputDeviceSnapshot]
+    func outputDeviceIsAvailable(uid: String) -> Bool
     func defaultOutputUID() -> String?
     func systemOutputState() -> SystemOutputState
     func setSystemVolume(_ volume: Double) -> Bool

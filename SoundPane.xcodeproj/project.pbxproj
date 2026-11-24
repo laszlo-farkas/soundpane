@@ -57,8 +57,6 @@
 		A1000000000000000000007F /* ControlCenterChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000007D /* ControlCenterChrome.swift */; };
 		A10000000000000000000081 /* AddAppSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AddAppSheet.swift */; };
 		A10000000000000000000082 /* AddAppSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AddAppSheet.swift */; };
-		A10000000000000000000084 /* SystemOutputCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000083 /* SystemOutputCard.swift */; };
-		A10000000000000000000085 /* SystemOutputCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000083 /* SystemOutputCard.swift */; };
 		A100000000000000000000A4 /* OutputDevicesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A5 /* OutputDevicesCard.swift */; };
 		A100000000000000000000A7 /* OutputDevicesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A5 /* OutputDevicesCard.swift */; };
 		A10000000000000000000087 /* SystemVolumeControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000086 /* SystemVolumeControl.swift */; };
@@ -96,7 +94,6 @@
 		A10000000000000000000024 /* MenuBarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanel.swift; sourceTree = "<group>"; };
 		A1000000000000000000007D /* ControlCenterChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlCenterChrome.swift; sourceTree = "<group>"; };
 		A10000000000000000000080 /* AddAppSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAppSheet.swift; sourceTree = "<group>"; };
-		A10000000000000000000083 /* SystemOutputCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemOutputCard.swift; sourceTree = "<group>"; };
 		A100000000000000000000A5 /* OutputDevicesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputDevicesCard.swift; sourceTree = "<group>"; };
 		A10000000000000000000086 /* SystemVolumeControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolumeControl.swift; sourceTree = "<group>"; };
 		A1000000000000000000009F /* BluetoothListeningMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothListeningMode.swift; sourceTree = "<group>"; };
@@ -200,7 +197,6 @@
 				A10000000000000000000024 /* MenuBarPanel.swift */,
 				A1000000000000000000007D /* ControlCenterChrome.swift */,
 				A10000000000000000000080 /* AddAppSheet.swift */,
-				A10000000000000000000083 /* SystemOutputCard.swift */,
 				A100000000000000000000A5 /* OutputDevicesCard.swift */,
 				A10000000000000000000092 /* SettingsPanel.swift */,
 				A10000000000000000000095 /* MenuBarController.swift */,
@@ -379,7 +375,6 @@
 				A10000000000000000000025 /* MenuBarPanel.swift in Sources */,
 				A1000000000000000000007E /* ControlCenterChrome.swift in Sources */,
 				A10000000000000000000081 /* AddAppSheet.swift in Sources */,
-				A10000000000000000000084 /* SystemOutputCard.swift in Sources */,
 				A100000000000000000000A4 /* OutputDevicesCard.swift in Sources */,
 				A10000000000000000000087 /* SystemVolumeControl.swift in Sources */,
 				A100000000000000000000A0 /* BluetoothListeningMode.swift in Sources */,
@@ -413,7 +408,6 @@
 				A10000000000000000000026 /* MenuBarPanel.swift in Sources */,
 				A1000000000000000000007F /* ControlCenterChrome.swift in Sources */,
 				A10000000000000000000082 /* AddAppSheet.swift in Sources */,
-				A10000000000000000000085 /* SystemOutputCard.swift in Sources */,
 				A100000000000000000000A7 /* OutputDevicesCard.swift in Sources */,
 				A10000000000000000000088 /* SystemVolumeControl.swift in Sources */,
 				A100000000000000000000A2 /* BluetoothListeningMode.swift in Sources */,

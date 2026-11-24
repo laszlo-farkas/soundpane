@@ -50,7 +50,6 @@ final class SoundPaneModel: ObservableObject {
         engine.onDevicePropertiesChanged = { [weak self] in
             Self.onMain {
                 guard let self, !self.sleeping, !self.isShutdown else { return }
-                self.forceEngineSync = true
                 self.refresh()
             }
         }
@@ -115,7 +114,6 @@ final class SoundPaneModel: ObservableObject {
     func setSystemOutputDevice(uid: String) {
         guard !uid.isEmpty else { return }
         if system.setDefaultOutputDevice(uid: uid) {
-            forceEngineSync = true
             refresh()
         }
     }
@@ -128,6 +126,22 @@ final class SoundPaneModel: ObservableObject {
     func setOutputDeviceMuted(uid: String, isMuted: Bool) {
         guard system.setOutputDeviceMuted(uid: uid, isMuted: isMuted) else { return }
         refreshOutputControls()
+    }
+
+    func setListedOutputVolume(uid: String, volume: Double) {
+        if uid == system.defaultOutputUID() {
+            setSystemVolume(volume)
+        } else {
+            setOutputDeviceVolume(uid: uid, volume: volume)
+        }
+    }
+
+    func setListedOutputMuted(uid: String, isMuted: Bool) {
+        if uid == system.defaultOutputUID() {
+            setSystemMuted(isMuted)
+        } else {
+            setOutputDeviceMuted(uid: uid, isMuted: isMuted)
+        }
     }
 
     func setHeadphoneListeningMode(_ mode: HeadphoneListeningMode, deviceUID: String) {
@@ -206,9 +220,6 @@ final class SoundPaneModel: ObservableObject {
         let moment = now()
         let deviceList = system.outputDevices()
         let defaultUID = system.defaultOutputUID()
-        if let previousDefaultOutputUID = lastPublishedDefaultOutputUID, previousDefaultOutputUID != defaultUID {
-            forceEngineSync = true
-        }
         lastPublishedDefaultOutputUID = defaultUID
         devices = deviceList
         systemOutput = system.systemOutputState()
@@ -224,7 +235,12 @@ final class SoundPaneModel: ObservableObject {
             store.savePinned(session.pinnedApps)
             lastSavedPins = session.pinnedApps
         }
-        let routes = session.routes(devices: deviceList, defaultOutputUID: defaultUID)
+        let routes = session.routes(
+            devices: deviceList,
+            defaultOutputUID: defaultUID,
+            now: moment,
+            isOutputAvailable: { [system] uid in system.outputDeviceIsAvailable(uid: uid) }
+        )
         if forceEngineSync || routes != lastApplied {
             let started = engine.sync(routes: routes)
             lastApplied = routes.filter { started.contains($0.bundleID) }

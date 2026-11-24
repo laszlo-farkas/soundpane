@@ -8,21 +8,18 @@ struct MenuBarPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             panelTitle
             PopoverDivider()
-            SystemOutputCard(
-                state: model.systemOutput,
-                devices: model.devices,
-                onVolume: { model.setSystemVolume($0) },
-                onMuted: { model.setSystemMuted($0) },
-                onOutput: { model.setSystemOutputDevice(uid: $0) }
-            )
-
-            if !model.outputDeviceControls.isEmpty {
-                PopoverDivider()
+            if model.outputDeviceControls.isEmpty {
+                Text("No output devices found.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 4)
+            } else {
                 OutputDevicesCard(
                     devices: model.outputDeviceControls,
-                    onVolume: { model.setOutputDeviceVolume(uid: $0, volume: $1) },
-                    onMuted: { model.setOutputDeviceMuted(uid: $0, isMuted: $1) },
-                    onListeningMode: { model.setHeadphoneListeningMode($1, deviceUID: $0) }
+                    onVolume: { model.setListedOutputVolume(uid: $0, volume: $1) },
+                    onMuted: { model.setListedOutputMuted(uid: $0, isMuted: $1) },
+                    onListeningMode: { model.setHeadphoneListeningMode($1, deviceUID: $0) },
+                    onSetDefault: { model.setSystemOutputDevice(uid: $0) }
                 )
             }
 

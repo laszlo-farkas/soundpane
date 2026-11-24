@@ -224,6 +224,10 @@ private final class FakeSystem: SystemAudioProviding {
 
     func outputDevices() -> [OutputDeviceSnapshot] { deviceList }
 
+    func outputDeviceIsAvailable(uid: String) -> Bool {
+        deviceList.contains(where: { $0.uid == uid })
+    }
+
     func defaultOutputUID() -> String? { defaultUID }
 
     var systemVolume: Double = 1
