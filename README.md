@@ -34,7 +34,7 @@ xcodebuild -project SoundPane.xcodeproj -scheme SoundPane -destination 'platform
 
 The **SoundPane** scheme is the one to run. It is not sandboxed. **SoundPane Sandboxed** is the same app with the App Sandbox and the audio-input entitlement, for a Mac App Store-shaped build. CI builds that scheme as well as testing SoundPane. The choice is explained in `DECISIONS.md`.
 
-Logs from the audio engine use the subsystem `com.laszlofarkas.soundpane` in Console.
+Logs from the audio engine use the subsystem `com.laszlo-farkas.soundpane` in Console.
 
 ## What the panel does
 

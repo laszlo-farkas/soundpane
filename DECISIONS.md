@@ -10,9 +10,9 @@ The **SoundPane Sandboxed** scheme still builds. It uses `SoundPane/SoundPane-Sa
 
 `com.apple.security.device.audio-input` is only on the sandboxed scheme. The default app does not need it: system-audio capture is the separate `NSAudioCaptureUsageDescription` prompt, not microphone access. Darko Tasevski ran a sandboxed tap with that usage string and no extra entitlement (https://darkotasevski.dev/writing/capturing-macos-system-audio-with-a-core-audio-process-tap/). Keeping the key off the default build avoids a microphone prompt for a feature that does not use the microphone. The sandboxed scheme keeps the key because the only probe that demonstrated a sandboxed tap included it.
 
-### The panel is a MenuBarExtra window
+### The panel is an `NSStatusItem` popover
 
-`MenuBarExtra` with `.menuBarExtraStyle(.window)` is the system menu bar API on macOS 14.2 and it opens a panel rather than a list of menu items. `NSStatusItem` would be more code for the same panel. The delegate that owns the model is `@MainActor`, which is what the compiler requires for creating that model.
+`NSStatusItem` + `NSPopover` gives left-click toggle, right-click Quit/Settings, and click-outside dismiss without fighting `MenuBarExtra` context menus. After show, the popover is re-shown a few times on short delays so the arrow stays under the icon once SwiftUI finishes its first layout. Clamping only pulls the window in when it would leave the visible frame; horizontal re-centering is avoided so the arrow does not drift off the icon. Volume sliders show a live percent label (`0%`…`200%` on apps).
 
 ### Quit tears taps down; signal handlers do not
 
@@ -24,7 +24,7 @@ Process taps shipped in macOS 14.2 (`API_AVAILABLE(macos(14.2))` on `AudioHardwa
 
 ### No driver, one tap per adjusted app
 
-An app at 100%, unmuted, on the system output is not tapped. Anything else gets one private stereo mixdown tap of that app's Core Audio process objects, with `.mutedWhenTapped`, wrapped in a private aggregate whose clock master is the chosen output device. The IO callback multiplies samples by the slider gain and writes them to that device. Several apps are several aggregates; the HAL mixes them onto the hardware.
+An app at 100%, unmuted, on the system output is not tapped. Per-app boost above 100% (up to 200%) is tap gain, so it is always intercepted like any sub-unity volume. Anything else gets one private stereo mixdown tap of that app's Core Audio process objects, with `.mutedWhenTapped`, wrapped in a private aggregate whose clock master is the chosen output device. The IO callback multiplies samples by the slider gain and writes them to that device. Several apps are several aggregates; the HAL mixes them onto the hardware.
 
 The tap list uses `kAudioAggregateDeviceTapListKey` and `kAudioSubTapDriftCompensationKey` so the tap follows the output device's clock. `kAudioAggregateDeviceTapAutoStartKey` is on, so the callback runs when the tapped app is producing audio instead of spinning while it is silent.
 
@@ -64,7 +64,7 @@ A route is remembered only after `AudioDeviceStart` succeeds. A denied capture p
 
 ### Persistence
 
-UserDefaults, one JSON dictionary, keyed by bundle ID. Empty or corrupt documents load as no settings. One corrupt entry is skipped. A setting that is full volume, unmuted, and system output is not stored. Volume is clamped to 0...1.
+UserDefaults, one JSON dictionary, keyed by bundle ID. Empty or corrupt documents load as no settings. One corrupt entry is skipped. A setting that is full volume, unmuted, and system output is not stored. Per-app volume is clamped to 0...2 (200% boost via the tap gain). System output device sliders stay 0...1. For app gain above 100% only, the tap renderer divides by the output device’s software volume scalar so boosted gain stays audible when the master slider is down; peaks may still clip past 0 dBFS. At or below 100% app gain, master volume attenuates the tap like any other stream.
 
 ### Gain on the audio thread
 

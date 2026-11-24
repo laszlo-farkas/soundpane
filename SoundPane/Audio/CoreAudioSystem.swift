@@ -137,7 +137,8 @@ final class CoreAudioSystem: SystemAudioProviding {
             }
             let name = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? uid
             let isBluetooth = CoreAudioProperty.isBluetoothOutput(deviceID)
-            return OutputDeviceSnapshot(uid: uid, name: name, isBluetooth: isBluetooth)
+            let isVirtual = CoreAudioProperty.isVirtualOutput(deviceID)
+            return OutputDeviceSnapshot(uid: uid, name: name, isBluetooth: isBluetooth, isVirtual: isVirtual)
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -187,6 +188,7 @@ final class CoreAudioSystem: SystemAudioProviding {
                 uid: snapshot.uid,
                 name: snapshot.name,
                 isBluetooth: snapshot.isBluetooth,
+                isVirtual: snapshot.isVirtual,
                 isSystemDefault: snapshot.uid == defaultOutputUID,
                 volume: levels?.volume ?? 1,
                 isMuted: levels?.isMuted ?? false,
@@ -196,6 +198,7 @@ final class CoreAudioSystem: SystemAudioProviding {
         }
         .sorted { lhs, rhs in
             if lhs.isSystemDefault != rhs.isSystemDefault { return lhs.isSystemDefault }
+            if lhs.isVirtual != rhs.isVirtual { return !lhs.isVirtual }
             return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
         }
     }

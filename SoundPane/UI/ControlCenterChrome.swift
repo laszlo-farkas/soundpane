@@ -4,8 +4,8 @@ import SwiftUI
 // MARK: - Menu bar extra window (clear hosting; optional legacy vibrancy)
 
 private enum LegacyChromeSubviewID {
-    static let backdrop = "com.laszlofarkas.soundpane.chrome.backdrop"
-    static let border = "com.laszlofarkas.soundpane.chrome.border"
+    static let backdrop = "com.laszlo-farkas.soundpane.chrome.backdrop"
+    static let border = "com.laszlo-farkas.soundpane.chrome.border"
 }
 
 /// Keeps `MenuBarExtra` windows transparent so system materials / `glassEffect` show through.
@@ -186,12 +186,18 @@ private struct LegacyPopoverMaterial: NSViewRepresentable {
 enum ControlCenterMetrics {
     static let panelWidth: CGFloat = 400
     static let panelCornerRadius: CGFloat = 10
-    static let contentPadding = EdgeInsets(top: 14, leading: 18, bottom: 14, trailing: 18)
-    /// Room for overlay scroll indicators beside row controls (system-style scrollbars unchanged).
-    static let scrollIndicatorGutter: CGFloat = 11
+    static let contentPadding = EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
+    /// Trailing inset inside scroll views so row controls (incl. mute) align with non-scrolled rows.
+    static let scrollContentTrailingInset: CGFloat = 0
+    /// Gap between app row controls and the vertical scroller when the apps list scrolls.
+    static let appsScrollContentTrailingGutter: CGFloat = 10
+    /// Nudge the scroller into the panel’s trailing padding (pairs with the gutter above).
+    static let appsScrollBarOutset: CGFloat = 10
     static let sectionSpacing: CGFloat = 0
-    static let rowVerticalPadding: CGFloat = 10
-    static let controlRowSpacing: CGFloat = 10
+    static let rowVerticalPadding: CGFloat = 6
+    static let controlRowSpacing: CGFloat = 6
+    static let outputsScrollMaxHeight: CGFloat = 220
+    static let outputsScrollRowThreshold = 3
 }
 
 struct PopoverDivider: View {
@@ -199,7 +205,7 @@ struct PopoverDivider: View {
         Rectangle()
             .fill(Color(nsColor: .separatorColor).opacity(0.4))
             .frame(height: 1)
-            .padding(.vertical, 8)
+            .padding(.vertical, 5)
     }
 }
 
@@ -211,8 +217,8 @@ struct PanelSectionLabel: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
             .textCase(.uppercase)
-            .padding(.top, 2)
-            .padding(.bottom, 4)
+            .padding(.top, 1)
+            .padding(.bottom, 2)
     }
 }
 
@@ -222,11 +228,11 @@ struct PanelRowHeader: View {
     var icon: NSImage?
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 8) {
             if let icon {
                 Image(nsImage: icon)
                     .resizable()
-                    .frame(width: 22, height: 22)
+                    .frame(width: 20, height: 20)
                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                     .accessibilityHidden(true)
             }
@@ -315,23 +321,47 @@ struct OutputDevicePicker: View {
     }
 }
 
-struct VolumeWithOutputRow<Output: View>: View {
-    @Binding var value: Double
-    var isEnabled: Bool
-    @ViewBuilder var output: () -> Output
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            ControlCenterVolumeSlider(value: $value, isEnabled: isEnabled)
-                .frame(minWidth: 0, maxWidth: .infinity)
-            output()
-        }
+private enum VolumeMeterStyle {
+    /// Green at the left; trailing edge moves yellow → red as level rises (independent of accent slider).
+    static func gradient(level: CGFloat) -> LinearGradient {
+        let t = Double(min(1, max(0, level)))
+        let trailHue = 0.33 * (1 - t)
+        return LinearGradient(
+            colors: [
+                Color(hue: 0.33, saturation: 0.78, brightness: 0.86).opacity(0.9),
+                Color(hue: trailHue, saturation: 0.88, brightness: 0.94).opacity(0.92),
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
     }
 }
 
-struct ControlCenterVolumeSlider: View {
+struct ControlCenterVolumeSlider<Trailing: View>: View {
     @Binding var value: Double
     var isEnabled: Bool
+    var maximum: Double
+    var meterLevel: Double
+    @ViewBuilder var trailing: () -> Trailing
+
+    init(
+        value: Binding<Double>,
+        isEnabled: Bool,
+        maximum: Double = 1,
+        meterLevel: Double = 0,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
+        self._value = value
+        self.isEnabled = isEnabled
+        self.maximum = maximum
+        self.meterLevel = meterLevel
+        self.trailing = trailing
+    }
+
+    private var percentLabel: String {
+        guard isEnabled else { return "0%" }
+        return "\(Int((value * 100).rounded()))%"
+    }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -340,60 +370,105 @@ struct ControlCenterVolumeSlider: View {
                 .foregroundStyle(.tertiary)
                 .frame(width: 11)
                 .accessibilityHidden(true)
-            NativeVolumeSlider(value: $value, isEnabled: isEnabled)
-                .frame(height: 22)
-                .opacity(isEnabled ? 1 : 0.45)
-            Image(systemName: "speaker.wave.3.fill")
-                .imageScale(.small)
-                .foregroundStyle(.tertiary)
-                .frame(width: 11)
+            MeteredVolumeSlider(
+                value: $value,
+                isEnabled: isEnabled,
+                maximum: maximum,
+                meterLevel: meterLevel
+            )
+            Text(percentLabel)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(isEnabled ? .secondary : .tertiary)
+                .frame(minWidth: 38, alignment: .trailing)
                 .accessibilityHidden(true)
+            trailing()
         }
     }
 }
 
-private struct NativeVolumeSlider: NSViewRepresentable {
+extension ControlCenterVolumeSlider where Trailing == EmptyView {
+    init(
+        value: Binding<Double>,
+        isEnabled: Bool,
+        maximum: Double = 1,
+        meterLevel: Double = 0
+    ) {
+        self.init(value: value, isEnabled: isEnabled, maximum: maximum, meterLevel: meterLevel, trailing: { EmptyView() })
+    }
+}
+
+/// SwiftUI track so live meter colors replace the system blue slider fill.
+private struct MeteredVolumeSlider: View {
     @Binding var value: Double
     var isEnabled: Bool
+    var maximum: Double
+    var meterLevel: Double
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator(value: $value)
+    private let thumbWidth: CGFloat = 11
+    private let trackHeight: CGFloat = 5
+
+    var body: some View {
+        GeometryReader { proxy in
+            let travel = max(1, proxy.size.width - thumbWidth)
+            let settingFraction = CGFloat(min(1, max(0, value / maximum)))
+            let thumbX = travel * settingFraction
+            let meterT = CGFloat(min(1, max(0, meterLevel)))
+            // Map 0…1 meter to 0…volume thumb: peak hits the handle, not past it.
+            let meterSpan = thumbX + thumbWidth * 0.5
+            let meterW = meterSpan * meterT
+            let showsNominalCap = maximum > 1.001
+            let nominalThumbX = travel * CGFloat(1.0 / maximum)
+
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.15))
+                    .frame(height: trackHeight)
+
+                if showsNominalCap {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.28))
+                        .frame(width: 1, height: 14)
+                        .offset(x: nominalThumbX + thumbWidth * 0.5)
+                        .accessibilityHidden(true)
+                }
+
+                Capsule()
+                    .fill(VolumeMeterStyle.gradient(level: meterT))
+                    .frame(width: max(0, meterW), height: trackHeight)
+                    .animation(.linear(duration: 0.05), value: meterT)
+
+                Capsule()
+                    .fill(.white)
+                    .shadow(color: .black.opacity(0.25), radius: 0.75, y: 0.5)
+                    .frame(width: thumbWidth, height: 16)
+                    .offset(x: thumbX)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        guard isEnabled else { return }
+                        apply(positionX: gesture.location.x, travel: travel)
+                    }
+            )
+        }
+        .frame(height: 20)
+        .opacity(isEnabled ? 1 : 0.45)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAdjustableAction { direction in
+            let step = max(0.01, maximum / 24)
+            switch direction {
+            case .increment: value = min(maximum, value + step)
+            case .decrement: value = max(0, value - step)
+            @unknown default: break
+            }
+        }
     }
 
-    func makeNSView(context: Context) -> NSSlider {
-        let slider = NSSlider(
-            value: value,
-            minValue: 0,
-            maxValue: 1,
-            target: context.coordinator,
-            action: #selector(Coordinator.changed(_:))
-        )
-        slider.isContinuous = true
-        slider.controlSize = .mini
-        slider.focusRingType = .none
-        if let cell = slider.cell as? NSSliderCell {
-            cell.controlSize = .mini
-            cell.sliderType = .linear
-        }
-        context.coordinator.slider = slider
-        return slider
-    }
-
-    func updateNSView(_ slider: NSSlider, context: Context) {
-        context.coordinator.value = $value
-        if abs(slider.doubleValue - value) > 0.000_5 {
-            slider.doubleValue = value
-        }
-        slider.isEnabled = isEnabled
-    }
-
-    final class Coordinator: NSObject {
-        var value: Binding<Double>
-        weak var slider: NSSlider?
-        init(value: Binding<Double>) { self.value = value }
-
-        @objc func changed(_ sender: NSSlider) {
-            value.wrappedValue = sender.doubleValue
-        }
+    private func apply(positionX: CGFloat, travel: CGFloat) {
+        let centered = positionX - thumbWidth / 2
+        let clamped = min(travel, max(0, centered))
+        value = Double(clamped / travel) * maximum
     }
 }

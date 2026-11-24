@@ -1,5 +1,6 @@
 #include "SoundPaneRender.h"
 
+#include <math.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,8 +9,11 @@ typedef struct SoundPaneRenderState SoundPaneRenderState;
 
 struct SoundPaneRenderState {
     _Atomic uint32_t targetGainBits;
+    _Atomic uint32_t meterLevelBits;
+    _Atomic uint32_t outputScalarBits;
     float smoothedGain;
     float coefficient;
+    float meterSmoothed;
 };
 
 static uint32_t bits_from_gain(float gain) {
@@ -28,8 +32,8 @@ static float clamp_gain(float gain) {
     if (gain != gain || gain < 0) {
         return 0;
     }
-    if (gain > 1) {
-        return 1;
+    if (gain > 2.0f) {
+        return 2.0f;
     }
     return gain;
 }
@@ -50,6 +54,7 @@ void *soundpane_render_state_create(float target, float smoothed, float coeffici
     state->smoothedGain = smoothed;
     state->coefficient = coefficient > 0 ? coefficient : 1;
     soundpane_render_state_set_gain(state, target);
+    soundpane_render_state_set_output_scalar(state, 1);
     return state;
 }
 
@@ -63,6 +68,21 @@ void soundpane_render_state_set_gain(void *state, float gain) {
         return;
     }
     atomic_store_explicit(&typed->targetGainBits, bits_from_gain(clamp_gain(gain)), memory_order_relaxed);
+}
+
+void soundpane_render_state_set_output_scalar(void *state, float scalar) {
+    SoundPaneRenderState *typed = typed_state(state);
+    if (typed == NULL) {
+        return;
+    }
+    float clamped = scalar;
+    if (clamped < 0.05f) {
+        clamped = 0.05f;
+    }
+    if (clamped > 1.0f) {
+        clamped = 1.0f;
+    }
+    atomic_store_explicit(&typed->outputScalarBits, bits_from_gain(clamped), memory_order_relaxed);
 }
 
 void soundpane_render_state_set_coefficient(void *state, float coefficient) {
@@ -79,6 +99,14 @@ float soundpane_render_state_smoothed(const void *state) {
         return 0;
     }
     return typed->smoothedGain;
+}
+
+float soundpane_render_state_meter_level(const void *state) {
+    const SoundPaneRenderState *typed = typed_state_const(state);
+    if (typed == NULL) {
+        return 0;
+    }
+    return gain_from_bits(atomic_load_explicit(&typed->meterLevelBits, memory_order_relaxed));
 }
 
 static void clear_outputs(AudioBufferList *output) {
@@ -181,24 +209,44 @@ void soundpane_render(
     float target = gain_from_bits(targetBits);
     float gain = state->smoothedGain;
     float coefficient = state->coefficient;
+    float scalar = gain_from_bits(atomic_load_explicit(&state->outputScalarBits, memory_order_relaxed));
+    float invScalar = 1.0f;
+    /* Only gain above 1.0 needs master-volume compensation on the tap path. */
+    if (target > 1.0f) {
+        if (scalar < 0.05f) {
+            scalar = 0.05f;
+        }
+        invScalar = 1.0f / scalar;
+    }
 
+    float bufferPeak = 0;
     for (uint32_t frame = 0; frame < frames; frame++) {
         gain += coefficient * (target - gain);
+        float appliedGain = gain * invScalar;
         if (outputChannels == 1 && inputChannels >= 2) {
             const AudioBuffer *leftBuffer = planar ? &input->mBuffers[tapBufferOffset] : first;
             const AudioBuffer *rightBuffer = planar ? &input->mBuffers[tapBufferOffset + 1] : first;
             float left = read_sample(leftBuffer, frame, 0, planar, inputChannels);
             float right = read_sample(rightBuffer, frame, 1, planar, inputChannels);
-            write_sample(&output->mBuffers[0], frame, 0, outputPlanar, outputChannels, 0.5f * (left + right) * gain);
+            float mixed = 0.5f * (left + right) * appliedGain;
+            float outMag = fabsf(mixed);
+            bufferPeak = bufferPeak > outMag ? bufferPeak : outMag;
+            write_sample(&output->mBuffers[0], frame, 0, outputPlanar, outputChannels, mixed);
         } else {
             uint32_t count = inputChannels < outputChannels ? inputChannels : outputChannels;
             for (uint32_t channel = 0; channel < count; channel++) {
                 const AudioBuffer *buffer = planar ? &input->mBuffers[tapBufferOffset + channel] : first;
                 float value = read_sample(buffer, frame, channel, planar, inputChannels);
+                float out = value * appliedGain;
+                float outMag = fabsf(out);
+                bufferPeak = bufferPeak > outMag ? bufferPeak : outMag;
                 AudioBuffer *destination = outputPlanar ? &output->mBuffers[channel] : &output->mBuffers[0];
-                write_sample(destination, frame, channel, outputPlanar, outputChannels, value * gain);
+                write_sample(destination, frame, channel, outputPlanar, outputChannels, out);
             }
         }
     }
     state->smoothedGain = gain;
+    state->meterSmoothed = fmaxf(bufferPeak, state->meterSmoothed * 0.9f);
+    float published = state->meterSmoothed > 1.0f ? 1.0f : state->meterSmoothed;
+    atomic_store_explicit(&state->meterLevelBits, bits_from_gain(published), memory_order_relaxed);
 }

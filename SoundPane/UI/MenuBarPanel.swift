@@ -16,6 +16,13 @@ struct MenuBarPanel: View {
             } else {
                 OutputDevicesCard(
                     devices: model.outputDeviceControls,
+                    outputMeterLevels: model.outputMeterLevels,
+                    referencedOutputUIDs: Set(
+                        model.rows.compactMap {
+                            let uid = $0.outputPickerSelection
+                            return uid.isEmpty ? nil : uid
+                        }
+                    ),
                     onVolume: { model.setListedOutputVolume(uid: $0, volume: $1) },
                     onMuted: { model.setListedOutputMuted(uid: $0, isMuted: $1) },
                     onListeningMode: { model.setHeadphoneListeningMode($1, deviceUID: $0) },
@@ -38,19 +45,26 @@ struct MenuBarPanel: View {
             } else {
                 PopoverDivider()
                 PanelSectionLabel(title: "Apps")
-                ScrollView(.vertical, showsIndicators: model.rows.count > 4) {
+                ScrollView(.vertical, showsIndicators: appsScrollShowsIndicators) {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(model.rows) { row in
                             if row.id != model.rows.first?.id {
                                 PopoverDivider()
                             }
                             AppAudioRow(row: row, devices: model.devices, model: model)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollContentBackground(.hidden)
-                .contentMargins(.trailing, ControlCenterMetrics.scrollIndicatorGutter, for: .scrollContent)
-                .frame(maxHeight: 400)
+                .contentMargins(.trailing, appsScrollContentTrailingMargin, for: .scrollContent)
+                .padding(
+                    .trailing,
+                    appsScrollShowsIndicators ? -ControlCenterMetrics.appsScrollBarOutset : 0
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxHeight: 340)
             }
 
             if let stamp = BuildInfo.debugStamp {
@@ -75,6 +89,9 @@ struct MenuBarPanel: View {
         .fixedSize(horizontal: true, vertical: true)
         .environment(\.controlActiveState, .active)
         .onAppear { model.refresh() }
+        .onReceive(Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()) { _ in
+            model.refreshMeterLevels()
+        }
     }
 
     private var panelTitle: some View {
@@ -92,7 +109,7 @@ struct MenuBarPanel: View {
                     SoundPanePreferences.open()
                 } label: {
                     Image(systemName: "gearshape")
-                        .frame(width: 28, height: 28)
+                        .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.borderless)
                 .help("Settings")
@@ -102,7 +119,7 @@ struct MenuBarPanel: View {
                     model.isAddingApp = true
                 } label: {
                     Image(systemName: "plus")
-                        .frame(width: 28, height: 28)
+                        .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.borderless)
                 .help("Add app")
@@ -112,7 +129,7 @@ struct MenuBarPanel: View {
                     model.resetAll()
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
-                        .frame(width: 28, height: 28)
+                        .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.borderless)
                 .disabled(!model.hasCustomSettings)
@@ -121,6 +138,14 @@ struct MenuBarPanel: View {
             }
         }
         .padding(.bottom, 2)
+    }
+
+    private var appsScrollShowsIndicators: Bool { model.rows.count > 4 }
+
+    private var appsScrollContentTrailingMargin: CGFloat {
+        appsScrollShowsIndicators
+            ? ControlCenterMetrics.appsScrollContentTrailingGutter
+            : ControlCenterMetrics.scrollContentTrailingInset
     }
 
     private var emptyState: some View {
@@ -149,24 +174,36 @@ private struct AppAudioRow: View {
                 rowActions
             }
 
-            VolumeWithOutputRow(
+            ControlCenterVolumeSlider(
                 value: Binding(
                     get: { row.setting.volume },
                     set: { model.setVolume(bundleID: row.bundleID, volume: $0) }
                 ),
-                isEnabled: !row.setting.isMuted
+                isEnabled: !row.setting.isMuted,
+                maximum: AppAudioSetting.maxVolume,
+                meterLevel: row.isProducingAudio ? (model.appMeterLevels[row.bundleID] ?? 0) : 0
             ) {
-                if !appOutputDevices.isEmpty {
-                    OutputDevicePicker(
-                        devices: appOutputDevices,
-                        includesSystemOutput: true,
-                        selection: outputSelection
-                    )
-                }
+                muteButton
             }
+            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Volume for \(row.displayName)")
             .accessibilityValue("\(row.setting.percent) percent")
+
+            if row.setting.volume > 1, !row.setting.isMuted {
+                HStack(alignment: .top, spacing: 4) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .accessibilityHidden(true)
+                    Text("Levels above 100% can damage hearing. Reduce if audio distorts.")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Hearing safety warning. Levels above 100% can damage hearing. Reduce if audio distorts.")
+            }
 
             if let note = row.fallbackNote {
                 Text(note)
@@ -180,11 +217,17 @@ private struct AppAudioRow: View {
     }
 
     private var rowActions: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             if row.isPinned && row.isAwaitingAudio {
                 removePinButton
             }
-            muteButton
+            if !appOutputDevices.isEmpty {
+                OutputDevicePicker(
+                    devices: appOutputDevices,
+                    includesSystemOutput: true,
+                    selection: outputSelection
+                )
+            }
         }
     }
 
@@ -213,7 +256,7 @@ private struct AppAudioRow: View {
             Image(systemName: "minus.circle")
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
+                .frame(width: 26, height: 26)
         }
         .buttonStyle(.borderless)
         .help("Remove from list")
@@ -227,7 +270,7 @@ private struct AppAudioRow: View {
             Image(systemName: row.setting.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 .imageScale(.medium)
                 .foregroundStyle(row.setting.isMuted ? .secondary : .primary)
-                .frame(width: 28, height: 28)
+                .frame(width: 26, height: 26)
         }
         .buttonStyle(.borderless)
         .help(row.setting.isMuted ? "Unmute" : "Mute")

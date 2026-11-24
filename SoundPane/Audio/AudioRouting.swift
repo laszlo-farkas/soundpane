@@ -7,6 +7,9 @@ protocol AudioRoutingEngine: AnyObject {
     func suspendAll()
     func shutdown()
     var statusMessage: String? { get }
+    func meterLevels() -> [String: Float]
+    /// Peak live level per output UID across routed (tapped) apps.
+    func outputMeterLevels() -> [String: Float]
 }
 
 struct SystemOutputState: Equatable, Sendable {

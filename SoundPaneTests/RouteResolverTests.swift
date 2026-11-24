@@ -90,11 +90,19 @@ final class RouteResolverTests: XCTestCase {
         XCTAssertEqual(resolution.fallbackNote, "No output device is available.")
     }
 
+    func testBoostAboveUnityIntercepts() {
+        let setting = AppAudioSetting(volume: 1.5, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil)
+        let resolution = RouteResolver.resolve(setting: setting, devices: [speakers], defaultOutputUID: speakers.uid)
+        XCTAssertTrue(resolution.shouldIntercept)
+        XCTAssertEqual(resolution.gain, 1.5, accuracy: 0.001)
+        XCTAssertFalse(setting.isPassthrough)
+    }
+
     func testSettingClampsVolumeAndClearsBlankDevice() {
         let setting = AppAudioSetting(volume: 4, isMuted: false, outputDeviceUID: "  ", outputDeviceName: "Ignored")
-        XCTAssertEqual(setting.volume, 1)
+        XCTAssertEqual(setting.volume, 2)
         XCTAssertNil(setting.outputDeviceUID)
-        XCTAssertTrue(setting.isPassthrough)
+        XCTAssertFalse(setting.isPassthrough)
         XCTAssertEqual(AppAudioSetting(volume: .nan, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil).volume, 1)
         XCTAssertEqual(AppAudioSetting(volume: -1, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil).volume, 0)
     }

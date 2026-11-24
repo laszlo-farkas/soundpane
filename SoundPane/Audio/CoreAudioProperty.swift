@@ -276,6 +276,31 @@ enum CoreAudioProperty {
             || transport == kAudioDeviceTransportTypeBluetoothLE
     }
 
+    static func isVirtualOutput(_ deviceID: AudioObjectID) -> Bool {
+        if let transport = uint32(deviceID, kAudioDevicePropertyTransportType) {
+            if transport == kAudioDeviceTransportTypeAggregate
+                || transport == kAudioDeviceTransportTypeVirtual {
+                return true
+            }
+        }
+        let name = string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? ""
+        return Self.isVirtualDeviceName(name)
+    }
+
+    static func isVirtualDeviceName(_ name: String) -> Bool {
+        let lowered = name.lowercased()
+        let patterns = [
+            "microsoft teams",
+            "teams audio",
+            "zoomaudio",
+            "zoom audio",
+            "blackhole",
+            "soundflower",
+            "aggregate device",
+        ]
+        return patterns.contains { lowered.contains($0) }
+    }
+
     static func outputStreamCount(_ deviceID: AudioObjectID) -> Int {
         objectList(objectID: deviceID, selector: kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput).count
     }

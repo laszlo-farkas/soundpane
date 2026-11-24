@@ -2,13 +2,29 @@ import SwiftUI
 
 struct OutputDevicesCard: View {
     let devices: [OutputDeviceControlState]
+    let outputMeterLevels: [String: Double]
+    let referencedOutputUIDs: Set<String>
     let onVolume: (String, Double) -> Void
     let onMuted: (String, Bool) -> Void
     let onListeningMode: (String, HeadphoneListeningMode) -> Void
     let onSetDefault: (String) -> Void
 
+    @State private var showAllOutputs = false
+
     private var defaultIsBluetooth: Bool {
         devices.contains { $0.isSystemDefault && $0.isBluetooth }
+    }
+
+    private var primaryDevices: [OutputDeviceControlState] {
+        devices.filter { isPrimary($0) }
+    }
+
+    private var secondaryDevices: [OutputDeviceControlState] {
+        devices.filter { !isPrimary($0) }
+    }
+
+    private var visibleDevices: [OutputDeviceControlState] {
+        primaryDevices + (showAllOutputs ? secondaryDevices : [])
     }
 
     var body: some View {
@@ -20,17 +36,21 @@ struct OutputDevicesCard: View {
                     .foregroundStyle(.secondary)
             }
 
-            ForEach(devices) { device in
-                if device.id != devices.first?.id {
-                    PopoverDivider()
+            if visibleDevices.count > ControlCenterMetrics.outputsScrollRowThreshold {
+                ScrollView(.vertical, showsIndicators: true) {
+                    deviceList(visibleDevices)
                 }
-                OutputDeviceControlRow(
-                    device: device,
-                    onVolume: { onVolume(device.uid, $0) },
-                    onMuted: { onMuted(device.uid, $0) },
-                    onListeningMode: { onListeningMode(device.uid, $0) },
-                    onSetDefault: { onSetDefault(device.uid) }
-                )
+                .scrollContentBackground(.hidden)
+                .contentMargins(.trailing, ControlCenterMetrics.scrollContentTrailingInset, for: .scrollContent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxHeight: ControlCenterMetrics.outputsScrollMaxHeight)
+            } else {
+                deviceList(visibleDevices)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if !secondaryDevices.isEmpty {
+                showMoreButton
             }
 
             if defaultIsBluetooth {
@@ -42,10 +62,57 @@ struct OutputDevicesCard: View {
             }
         }
     }
+
+    private func isPrimary(_ device: OutputDeviceControlState) -> Bool {
+        device.isSystemDefault || !device.isVirtual || referencedOutputUIDs.contains(device.uid)
+    }
+
+    @ViewBuilder
+    private var showMoreButton: some View {
+        if showAllOutputs {
+            Button("Show fewer outputs") {
+                showAllOutputs = false
+            }
+            .buttonStyle(.plain)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+        } else {
+            Button("Show \(secondaryDevices.count) more outputs…") {
+                showAllOutputs = true
+            }
+            .buttonStyle(.plain)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func deviceList(_ list: [OutputDeviceControlState]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(list) { device in
+                if device.id != list.first?.id {
+                    PopoverDivider()
+                }
+                OutputDeviceControlRow(
+                    device: device,
+                    meterLevel: outputMeterLevels[device.uid] ?? 0,
+                    isCompact: device.isVirtual && !device.isSystemDefault,
+                    onVolume: { onVolume(device.uid, $0) },
+                    onMuted: { onMuted(device.uid, $0) },
+                    onListeningMode: { onListeningMode(device.uid, $0) },
+                    onSetDefault: { onSetDefault(device.uid) }
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 private struct OutputDeviceControlRow: View {
     let device: OutputDeviceControlState
+    var meterLevel: Double = 0
+    var isCompact: Bool = false
     let onVolume: (Double) -> Void
     let onMuted: (Bool) -> Void
     let onListeningMode: (HeadphoneListeningMode) -> Void
@@ -56,36 +123,37 @@ private struct OutputDeviceControlRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: isCompact ? 3 : 5) {
             HStack(alignment: .center, spacing: 8) {
                 Text(device.name)
-                    .font(.body.weight(.medium))
+                    .font(isCompact ? .callout.weight(.medium) : .body.weight(.medium))
                     .lineLimit(1)
                 defaultBadge
                 Spacer(minLength: 0)
                 if device.headphoneAccessory.canControlListeningMode {
                     listeningModeButtons
                 }
-                if device.canControlVolume {
-                    muteButton
-                }
             }
 
             if device.canControlVolume {
                 ControlCenterVolumeSlider(
                     value: Binding(get: { device.volume }, set: onVolume),
-                    isEnabled: !device.isMuted
-                )
+                    isEnabled: !device.isMuted,
+                    meterLevel: meterLevel
+                ) {
+                    muteButton
+                }
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel(device.isSystemDefault ? "System volume" : "Volume for \(device.name)")
                 .accessibilityValue("\(percent) percent")
-            } else {
+            } else if !isCompact {
                 Text("This output does not expose software volume.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, isCompact ? 1 : 2)
     }
 
     @ViewBuilder
@@ -129,7 +197,7 @@ private struct OutputDeviceControlRow: View {
                         .imageScale(.medium)
                         .symbolVariant(isSelected ? .fill : .none)
                         .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                        .frame(width: 28, height: 28)
+                        .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(mode.label)
@@ -145,7 +213,7 @@ private struct OutputDeviceControlRow: View {
             Image(systemName: device.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 .imageScale(.medium)
                 .foregroundStyle(device.isMuted ? .secondary : .primary)
-                .frame(width: 28, height: 28)
+                .frame(width: 26, height: 26)
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(

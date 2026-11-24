@@ -16,6 +16,8 @@ final class SoundPaneModel: ObservableObject {
     @Published private(set) var statusMessage: String?
     @Published private(set) var hasCustomSettings = false
     @Published private(set) var pinnedApps: [PinnedApp] = []
+    @Published private(set) var appMeterLevels: [String: Double] = [:]
+    @Published private(set) var outputMeterLevels: [String: Double] = [:]
     @Published var isAddingApp = false
 
     private let session: AudioSessionModel
@@ -83,11 +85,13 @@ final class SoundPaneModel: ObservableObject {
 
     func setVolume(bundleID: String, volume: Double) {
         session.setVolume(bundleID: bundleID, volume: volume)
+        forceEngineSync = true
         publish()
     }
 
     func setMuted(bundleID: String, isMuted: Bool) {
         session.setMuted(bundleID: bundleID, isMuted: isMuted)
+        forceEngineSync = true
         publish()
     }
 
@@ -193,6 +197,15 @@ final class SoundPaneModel: ObservableObject {
         publish()
     }
 
+    func refreshMeterLevels() {
+        guard !isShutdown else { return }
+        let levels = engine.meterLevels().mapValues { Double($0) }
+        let outputs = engine.outputMeterLevels().mapValues { Double($0) }
+        guard levels != appMeterLevels || outputs != outputMeterLevels else { return }
+        appMeterLevels = levels
+        outputMeterLevels = outputs
+    }
+
     func handleSleep() {
         guard !isShutdown else { return }
         sleeping = true
@@ -248,4 +261,5 @@ final class SoundPaneModel: ObservableObject {
         }
         statusMessage = engine.statusMessage
     }
+
 }

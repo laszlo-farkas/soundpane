@@ -1,9 +1,9 @@
 import Foundation
 
 enum SoundPaneIdentity {
-    static let bundleID = "com.laszlofarkas.soundpane"
+    static let bundleID = "com.laszlo-farkas.soundpane"
     /// Private aggregate devices created by the engine use this UID prefix so they never appear as routing targets.
-    static let aggregateUIDPrefix = "com.laszlofarkas.soundpane."
+    static let aggregateUIDPrefix = "com.laszlo-farkas.soundpane."
 }
 
 struct ProcessSnapshot: Equatable, Sendable {
@@ -39,6 +39,7 @@ struct OutputDeviceSnapshot: Equatable, Identifiable, Sendable {
     var uid: String
     var name: String
     var isBluetooth: Bool = false
+    var isVirtual: Bool = false
     var id: String { uid }
 }
 
@@ -46,6 +47,7 @@ struct OutputDeviceControlState: Equatable, Identifiable, Sendable {
     var uid: String
     var name: String
     var isBluetooth: Bool
+    var isVirtual: Bool
     var isSystemDefault: Bool
     var volume: Double
     var isMuted: Bool
@@ -61,6 +63,8 @@ struct AppAudioSetting: Codable, Equatable, Sendable {
     var outputDeviceUID: String?
     var outputDeviceName: String?
 
+    /// Per-app tap gain; system output device volume stays 0...1.
+    static let maxVolume: Double = 2
     static let passthrough = AppAudioSetting(volume: 1, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil)
 
     init(volume: Double, isMuted: Bool, outputDeviceUID: String?, outputDeviceName: String?) {
@@ -102,7 +106,7 @@ struct AppAudioSetting: Codable, Equatable, Sendable {
 
     private static func clamp(_ value: Double) -> Double {
         guard value.isFinite else { return 1 }
-        let unit = min(1, max(0, value))
+        let unit = min(maxVolume, max(0, value))
         return (unit * 1000).rounded() / 1000
     }
 }

@@ -106,8 +106,73 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             return
         }
         model.refresh()
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.show(relativeTo: anchorRect(for: button), of: button, preferredEdge: .minY)
+        schedulePopoverReposition(to: button)
         installOutsideClickMonitors()
+    }
+
+    /// Symbol-sized anchor so the popover arrow targets the icon, not the full variable-length status slot.
+    private func anchorRect(for button: NSStatusBarButton) -> NSRect {
+        let bounds = button.bounds
+        guard let image = button.image else { return bounds }
+        let size = image.size
+        guard size.width > 0, size.height > 0 else { return bounds }
+        let origin = NSPoint(
+            x: (bounds.width - size.width) / 2,
+            y: (bounds.height - size.height) / 2
+        )
+        return NSRect(origin: origin, size: size)
+    }
+
+    /// Re-anchor after SwiftUI lays out content (first open height is often wrong on the first frame).
+    private func schedulePopoverReposition(to button: NSStatusBarButton) {
+        repositionPopover(toStatusBarButton: button)
+        for delay in [0.05, 0.15, 0.35] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.popover.isShown else { return }
+                self.repositionPopover(toStatusBarButton: button)
+            }
+        }
+    }
+
+    private func repositionPopover(toStatusBarButton button: NSStatusBarButton) {
+        guard popover.isShown else { return }
+        popover.show(relativeTo: anchorRect(for: button), of: button, preferredEdge: .minY)
+        alignPopover(toStatusBarButton: button)
+    }
+
+    /// Keep the popover on-screen without re-centering horizontally (that would leave the arrow off the icon).
+    private func alignPopover(toStatusBarButton button: NSStatusBarButton) {
+        guard popover.isShown,
+              let popoverWindow = popover.contentViewController?.view.window,
+              let buttonWindow = button.window
+        else { return }
+
+        let anchor = buttonWindow.convertToScreen(button.convert(anchorRect(for: button), to: nil))
+        let screen = NSScreen.screens.first { screen in
+            screen.frame.intersects(anchor) || screen.frame.contains(anchor.origin)
+        } ?? buttonWindow.screen ?? NSScreen.main
+
+        guard let visible = screen?.visibleFrame else { return }
+
+        let margin: CGFloat = 8
+        var origin = popoverWindow.frame.origin
+        let size = popoverWindow.frame.size
+
+        if origin.x < visible.minX + margin {
+            origin.x = visible.minX + margin
+        }
+        if origin.x + size.width > visible.maxX - margin {
+            origin.x = visible.maxX - size.width - margin
+        }
+        if origin.y + size.height > visible.maxY {
+            origin.y = visible.maxY - size.height
+        }
+        origin.y = max(origin.y, visible.minY)
+
+        if origin != popoverWindow.frame.origin {
+            popoverWindow.setFrameOrigin(origin)
+        }
     }
 
     private func closePanelIfShown() {
@@ -160,6 +225,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             }
         }
         return true
+    }
+
+    func popoverDidShow(_ notification: Notification) {
+        if let button = statusItem.button {
+            schedulePopoverReposition(to: button)
+        }
     }
 
     func popoverDidClose(_ notification: Notification) {

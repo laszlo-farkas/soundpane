@@ -162,6 +162,18 @@ final class SoundPaneModelTests: XCTestCase {
         XCTAssertEqual(second.rows.first?.setting.volume, 0.4)
         XCTAssertEqual(harness.engine.applied.last?.first?.bundleID, "com.spotify.client")
     }
+
+    func testAppBoostDoesNotDuckMasterVolume() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.systemVolume = 1
+        harness.system.processList = [harness.playing("us.zoom.xos", "zoom.us")]
+        let model = harness.makeModel(pinned: [PinnedApp(bundleID: "us.zoom.xos", displayName: "zoom.us")])
+        model.setVolume(bundleID: "us.zoom.xos", volume: 2)
+        XCTAssertEqual(harness.system.systemVolume, 1)
+        XCTAssertEqual(harness.store.load()["us.zoom.xos"]?.volume, 2)
+    }
 }
 
 @MainActor
@@ -265,6 +277,7 @@ private final class FakeSystem: SystemAudioProviding {
                 uid: device.uid,
                 name: device.name,
                 isBluetooth: device.isBluetooth,
+                isVirtual: device.isVirtual,
                 isSystemDefault: device.uid == defaultOutputUID,
                 volume: device.uid == defaultUID ? systemVolume : 1,
                 isMuted: device.uid == defaultUID ? systemMuted : false,
@@ -312,4 +325,8 @@ private final class FakeEngine: AudioRoutingEngine {
     func shutdown() {
         suspendAll()
     }
+
+    func meterLevels() -> [String: Float] { [:] }
+
+    func outputMeterLevels() -> [String: Float] { [:] }
 }

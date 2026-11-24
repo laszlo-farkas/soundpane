@@ -64,6 +64,20 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
         suspendAll()
     }
 
+    func meterLevels() -> [String: Float] {
+        live.mapValues { $0.meterLevel() }
+    }
+
+    func outputMeterLevels() -> [String: Float] {
+        var peaks: [String: Float] = [:]
+        for route in live.values {
+            let level = route.meterLevel()
+            let uid = route.outputDeviceUID
+            peaks[uid] = max(peaks[uid] ?? 0, level)
+        }
+        return peaks
+    }
+
     private func stop(_ bundleID: String) {
         cancelPendingStop(bundleID)
         guard let route = live[bundleID] else { return }
@@ -94,6 +108,7 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
 }
 
 private final class LiveRoute {
+    let bundleID: String
     let processObjectIDs: [UInt32]
     let outputDeviceUID: String
     private let state: UnsafeMutableRawPointer
@@ -111,6 +126,7 @@ private final class LiveRoute {
     private let onDeviceChanged: () -> Void
 
     init(_ request: RouteRequest, logger: Logger, onDeviceChanged: @escaping () -> Void) throws {
+        self.bundleID = request.bundleID
         self.processObjectIDs = request.processObjectIDs
         self.outputDeviceUID = request.outputDeviceUID
         self.logger = logger
@@ -152,7 +168,12 @@ private final class LiveRoute {
     }
 
     func setGain(_ gain: Float) {
-        soundpane_render_state_set_gain(state, min(1, max(0, gain)))
+        let capped = Float(min(AppAudioSetting.maxVolume, max(0, Double(gain))))
+        soundpane_render_state_set_gain(state, capped)
+    }
+
+    func meterLevel() -> Float {
+        soundpane_render_state_meter_level(state)
     }
 
     func teardown() {
@@ -250,6 +271,8 @@ private final class LiveRoute {
         setCoefficient(coefficient)
 
         installWatchers(on: hardwareID)
+        installVolumeScalarWatchers(on: hardwareID)
+        syncOutputVolumeScalar()
 
         let statePointer = state
         let offset = bufferOffset
@@ -339,6 +362,46 @@ private final class LiveRoute {
     private func removeWatchers() {
         watchers.forEach { $0.remove() }
         watchers.removeAll()
+    }
+
+    private func installVolumeScalarWatchers(on deviceID: AudioObjectID) {
+        let selectors: [AudioObjectPropertySelector] = [
+            kAudioDevicePropertyVolumeScalar,
+            kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+        ]
+        for selector in selectors {
+            let watcher = DeviceWatcher(
+                deviceID: deviceID,
+                selector: selector,
+                scope: kAudioObjectPropertyScopeOutput,
+                onChange: { [weak self] in self?.syncOutputVolumeScalar() }
+            )
+            if watcher.install() {
+                watchers.append(watcher)
+            }
+            let mainWatcher = DeviceWatcher(
+                deviceID: deviceID,
+                selector: selector,
+                scope: kAudioObjectPropertyScopeGlobal,
+                onChange: { [weak self] in self?.syncOutputVolumeScalar() }
+            )
+            if mainWatcher.install() {
+                watchers.append(mainWatcher)
+            }
+        }
+    }
+
+    private func syncOutputVolumeScalar() {
+        guard hardwareDeviceID != kAudioObjectUnknown else { return }
+        guard let control = SystemVolumeControl.read(deviceID: hardwareDeviceID) else {
+            soundpane_render_state_set_output_scalar(state, 1)
+            return
+        }
+        if control.isMuted || control.volume <= 0.000_1 {
+            soundpane_render_state_set_output_scalar(state, 1)
+            return
+        }
+        soundpane_render_state_set_output_scalar(state, Float(min(1, control.volume)))
     }
 
     private func releaseState() {

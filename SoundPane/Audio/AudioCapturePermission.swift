@@ -5,7 +5,7 @@ import os
 
 /// Triggers the macOS **System Audio Recording** prompt using the public process-tap API (no private TCC SPI).
 enum AudioCapturePermission {
-    private static let promptedKey = "com.laszlofarkas.soundpane.audioCapturePrompted"
+    private static let promptedKey = "com.laszlo-farkas.soundpane.audioCapturePrompted"
     private static let logger = Logger(subsystem: SoundPaneIdentity.bundleID, category: "permission")
 
     static func requestOnFirstLaunchIfNeeded() {

@@ -30,7 +30,7 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(loaded["com.spotify.client"]?.volume, 0.25)
         XCTAssertEqual(loaded["com.spotify.client"]?.outputDeviceUID, "speakers")
         XCTAssertNil(loaded["broken"])
-        XCTAssertNil(loaded["com.apple.Music"])
+        XCTAssertEqual(loaded["com.apple.Music"]?.volume, 2)
     }
 
     func testInvalidDocumentLoadsAsEmpty() {

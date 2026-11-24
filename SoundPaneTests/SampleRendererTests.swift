@@ -94,6 +94,41 @@ final class SampleRendererTests: XCTestCase {
         XCTAssertNil(TapLayout.placement(aggregateInput: [mic], hardwareInputStreamCount: 1, tap: tap))
     }
 
+    func testOutputScalarCompensationAppliesOnlyForBoost() {
+        let input = planar([[1, 1], [1, 1]])
+        let outputBuffers = planar([[0, 0], [0, 0]])
+
+        guard let state = soundpane_render_state_create(1, 1, 1) else {
+            XCTFail("Renderer state was not created")
+            return
+        }
+        defer { soundpane_render_state_destroy(state) }
+        soundpane_render_state_set_output_scalar(state, 0.5)
+
+        let unity = renderWithExistingState(
+            state: state,
+            input: input,
+            output: outputBuffers,
+            target: 1,
+            tapBufferOffset: 0,
+            tapChannelCount: 2
+        )
+        XCTAssertEqual(unity.channels[0], [1, 1])
+        XCTAssertEqual(unity.channels[1], [1, 1])
+
+        soundpane_render_state_set_gain(state, 1.5)
+        let boosted = renderWithExistingState(
+            state: state,
+            input: input,
+            output: planar([[0, 0], [0, 0]]),
+            target: 1.5,
+            tapBufferOffset: 0,
+            tapChannelCount: 2
+        )
+        XCTAssertEqual(boosted.channels[0][0], 3, accuracy: 0.0001)
+        XCTAssertEqual(boosted.channels[1][0], 3, accuracy: 0.0001)
+    }
+
     func testInterleavedInputWritesPlanarOutput() {
         let output = render(
             input: [(channels: 2, samples: [1, 0, 0.5, 0])],
@@ -113,6 +148,31 @@ final class SampleRendererTests: XCTestCase {
     private struct Rendered {
         var channels: [[Float]]
         var smoothed: Float
+    }
+
+    private func renderWithExistingState(
+        state: UnsafeMutableRawPointer,
+        input: [(channels: UInt32, samples: [Float])],
+        output: [(channels: UInt32, samples: [Float])],
+        target: Float,
+        tapBufferOffset: Int = 0,
+        tapChannelCount: Int = 0
+    ) -> Rendered {
+        soundpane_render_state_set_gain(state, target)
+        let inputMemory = OwnedBuffers(input)
+        let outputMemory = OwnedBuffers(output)
+        inputMemory.withList { inputList in
+            outputMemory.withList { outputList in
+                SampleRenderer.render(
+                    input: inputList,
+                    output: outputList,
+                    state: state,
+                    tapBufferOffset: tapBufferOffset,
+                    tapChannelCount: tapChannelCount
+                )
+            }
+        }
+        return Rendered(channels: outputMemory.values(), smoothed: soundpane_render_state_smoothed(state))
     }
 
     private func render(
