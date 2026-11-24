@@ -42,6 +42,7 @@ struct MenuBarPanel: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .contentMargins(.trailing, ControlCenterMetrics.scrollIndicatorGutter, for: .scrollContent)
                 .frame(maxHeight: 400)
             }
 

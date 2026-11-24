@@ -4,16 +4,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-echo "→ Building SoundPane (Debug)…"
+SCHEME="${SOUNDPANE_SCHEME:-SoundPane-Sandboxed}"
+CONFIG="${SOUNDPANE_CONFIGURATION:-Debug-Sandboxed}"
+
+echo "→ Building $SCHEME ($CONFIG)…"
 xcodebuild \
   -project SoundPane.xcodeproj \
-  -scheme SoundPane \
+  -scheme "$SCHEME" \
   -destination 'platform=macOS' \
-  -configuration Debug \
+  -configuration "$CONFIG" \
   build
 
 APP="$(
-  find "$HOME/Library/Developer/Xcode/DerivedData"/SoundPane-*/Build/Products/Debug/SoundPane.app \
+  find "$HOME/Library/Developer/Xcode/DerivedData"/SoundPane-*/Build/Products/"$CONFIG"/SoundPane.app \
     -maxdepth 0 2>/dev/null \
     | while read -r path; do
         printf '%s\t%s\n' "$(stat -f '%m' "$path")" "$path"
@@ -24,7 +27,7 @@ APP="$(
 )"
 
 if [[ -z "${APP:-}" || ! -d "$APP" ]]; then
-  echo "✗ Could not find SoundPane.app in DerivedData." >&2
+  echo "✗ Could not find SoundPane.app in DerivedData ($CONFIG)." >&2
   exit 1
 fi
 
@@ -38,5 +41,6 @@ if pgrep -x SoundPane >/dev/null 2>&1; then
 fi
 
 echo "→ Launching: $APP"
+echo "  Scheme: $SCHEME"
 echo "  Binary built: $STAMP"
 open "$APP"

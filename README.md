@@ -8,13 +8,15 @@ It does this with Core Audio process taps. There is no kernel extension, no virt
 
 Open `SoundPane.xcodeproj` and run the **SoundPane** scheme. On first launch, macOS asks for permission to capture system audio. Allow SoundPane under **System Settings › Privacy & Security › System Audio Recording Only**. The name of that pane can vary slightly by macOS version. Audio is not recorded or saved.
 
-To always run the latest Debug build from the terminal (stops any running copy, rebuilds, relaunches):
+To run the latest **App Store-shaped** sandbox build from the terminal (stops any running copy, rebuilds, relaunches):
 
 ```bash
 ./scripts/run-latest.sh
 ```
 
-In Debug builds the panel header shows **Debug build** and the time the binary was last built so you can confirm you are not looking at an old process.
+That uses the **SoundPane-Sandboxed** scheme and **Debug-Sandboxed**. Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` (for example `Release-Sandboxed`).
+
+In Debug builds the panel footer shows **Debug** and the time the binary was last built so you can confirm you are not looking at an old process.
 
 SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings…** and **Quit SoundPane**.
 

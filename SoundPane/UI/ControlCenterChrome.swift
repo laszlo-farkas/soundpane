@@ -191,6 +191,8 @@ enum ControlCenterMetrics {
     static let panelWidth: CGFloat = 400
     static let panelCornerRadius: CGFloat = 10
     static let contentPadding = EdgeInsets(top: 14, leading: 18, bottom: 14, trailing: 18)
+    /// Room for overlay scroll indicators beside row controls (system-style scrollbars unchanged).
+    static let scrollIndicatorGutter: CGFloat = 11
     static let sectionSpacing: CGFloat = 0
     static let rowVerticalPadding: CGFloat = 10
     static let controlRowSpacing: CGFloat = 10
