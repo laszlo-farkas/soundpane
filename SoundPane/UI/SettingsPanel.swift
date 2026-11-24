@@ -145,7 +145,7 @@ struct SettingsPanel: View {
     }
 
     private var appIcon: NSImage {
-        NSApp.applicationIconImage ?? NSWorkspace.shared.icon(for: .application)
+        AppBundleIcon.image
     }
 
     private func pinnedRow(_ pin: PinnedApp, isDropTarget: Bool, isDragging: Bool) -> some View {

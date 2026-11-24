@@ -76,6 +76,7 @@
 		A1000000000000000000009B /* SoundPanePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* SoundPanePreferences.swift */; };
 		A1000000000000000000009C /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
 		A1000000000000000000009E /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
+		A100000000000000000000B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B2 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -124,6 +125,7 @@
 		A10000000000000000000075 /* InstalledAudioAppCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledAudioAppCatalog.swift; sourceTree = "<group>"; };
 		A10000000000000000000078 /* BuildInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildInfo.swift; sourceTree = "<group>"; };
 		A10000000000000000000072 /* SoundPane-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SoundPane-Bridging-Header.h"; sourceTree = "<group>"; };
+		A100000000000000000000B2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -151,6 +153,17 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A100000000000000000000B0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A100000000000000000000B1 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXGroup section */
 		A1000000000000000000004B /* Model */ = {
@@ -223,6 +236,7 @@
 				A10000000000000000000072 /* SoundPane-Bridging-Header.h */,
 				A10000000000000000000021 /* SoundPaneModel.swift */,
 				A10000000000000000000033 /* Info.plist */,
+				A100000000000000000000B2 /* Assets.xcassets */,
 				A10000000000000000000034 /* SoundPane.entitlements */,
 				A10000000000000000000035 /* SoundPane-Sandboxed.entitlements */,
 				A1000000000000000000004B /* Model */,
@@ -289,6 +303,7 @@
 			buildConfigurationList = A10000000000000000000057 /* Build configuration list for PBXNativeTarget "SoundPane" */;
 			buildPhases = (
 				A10000000000000000000052 /* Sources */,
+				A100000000000000000000B0 /* Resources */,
 				A10000000000000000000053 /* Frameworks */,
 			);
 			buildRules = (
@@ -465,6 +480,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = "NO";
 				ENABLE_PREVIEWS = "NO";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
@@ -538,6 +554,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = "YES";
 				ENABLE_PREVIEWS = "NO";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
@@ -610,6 +627,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = "NO";
 				ENABLE_PREVIEWS = "NO";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
@@ -683,6 +701,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = "YES";
 				ENABLE_PREVIEWS = "NO";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";

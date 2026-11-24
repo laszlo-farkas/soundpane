@@ -24,6 +24,7 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        AppBundleIcon.installAsApplicationIcon()
         let model = SoundPaneModel(
             store: SettingsStore(),
             engine: CoreAudioRoutingEngine(),

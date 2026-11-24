@@ -1,4 +1,26 @@
+import AppKit
 import Foundation
+
+enum AppBundleIcon {
+    static var image: NSImage {
+        if let path = Bundle.main.path(forResource: "AppIcon", ofType: "icns"),
+           let image = NSImage(contentsOfFile: path) {
+            return image
+        }
+        let workspaceIcon = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+        if workspaceIcon.size.width > 1 {
+            return workspaceIcon
+        }
+        if let named = NSImage(named: NSImage.applicationIconName) {
+            return named
+        }
+        return NSApp.applicationIconImage ?? NSWorkspace.shared.icon(for: .application)
+    }
+
+    static func installAsApplicationIcon() {
+        NSApp.applicationIconImage = image
+    }
+}
 
 enum BuildInfo {
     static var marketingVersion: String {
