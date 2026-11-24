@@ -60,6 +60,19 @@ enum RouteResolver {
     }
 
     /// The preferred UID is the real system output. Anything else is a named device, not "system output".
+    /// What the output menu should display: reflects the live route while a saved device is away.
+    static func pickerSelection(
+        setting: AppAudioSetting,
+        devices: [OutputDeviceSnapshot],
+        resolution: RouteResolution
+    ) -> String {
+        guard let saved = setting.outputDeviceUID else { return "" }
+        if devices.contains(where: { $0.uid == saved }) {
+            return saved
+        }
+        return resolution.outputDeviceUID ?? ""
+    }
+
     private static func fallbackNote(
         fallback: String,
         missingName: String,

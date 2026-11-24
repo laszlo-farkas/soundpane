@@ -38,6 +38,19 @@ struct ProcessSnapshot: Equatable, Sendable {
 struct OutputDeviceSnapshot: Equatable, Identifiable, Sendable {
     var uid: String
     var name: String
+    var isBluetooth: Bool = false
+    var id: String { uid }
+}
+
+struct OutputDeviceControlState: Equatable, Identifiable, Sendable {
+    var uid: String
+    var name: String
+    var isBluetooth: Bool
+    var isSystemDefault: Bool
+    var volume: Double
+    var isMuted: Bool
+    var canControlVolume: Bool
+    var headphoneAccessory: HeadphoneAccessoryState
     var id: String { uid }
 }
 
@@ -114,6 +127,8 @@ struct AppRowState: Equatable, Identifiable, Sendable {
     var isAwaitingAudio: Bool
     var isPinned: Bool
     var setting: AppAudioSetting
+    /// Picker tag: saved output when present, otherwise the device actually in use (`""` = System Output).
+    var outputPickerSelection: String
     var fallbackNote: String?
     var id: String { bundleID }
 }

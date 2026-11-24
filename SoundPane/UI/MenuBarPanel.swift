@@ -16,6 +16,16 @@ struct MenuBarPanel: View {
                 onOutput: { model.setSystemOutputDevice(uid: $0) }
             )
 
+            if !model.outputDeviceControls.isEmpty {
+                PopoverDivider()
+                OutputDevicesCard(
+                    devices: model.outputDeviceControls,
+                    onVolume: { model.setOutputDeviceVolume(uid: $0, volume: $1) },
+                    onMuted: { model.setOutputDeviceMuted(uid: $0, isMuted: $1) },
+                    onListeningMode: { model.setHeadphoneListeningMode($1, deviceUID: $0) }
+                )
+            }
+
             if let statusMessage = model.statusMessage {
                 PopoverDivider()
                 Text(statusMessage)
@@ -229,7 +239,7 @@ private struct AppAudioRow: View {
 
     private var outputSelection: Binding<String> {
         Binding(
-            get: { row.setting.outputDeviceUID ?? "" },
+            get: { row.outputPickerSelection },
             set: { newValue in
                 if newValue.isEmpty {
                     model.setOutputDevice(bundleID: row.bundleID, uid: nil, name: nil)

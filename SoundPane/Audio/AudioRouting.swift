@@ -15,6 +15,7 @@ struct SystemOutputState: Equatable, Sendable {
     var outputDeviceUID: String?
     var outputDeviceName: String?
     var canControlVolume: Bool
+    var isBluetoothOutput: Bool = false
 }
 
 protocol SystemAudioProviding: AnyObject {
@@ -27,5 +28,9 @@ protocol SystemAudioProviding: AnyObject {
     func setSystemVolume(_ volume: Double) -> Bool
     func setSystemMuted(_ isMuted: Bool) -> Bool
     func setDefaultOutputDevice(uid: String) -> Bool
+    func outputDeviceControls(defaultOutputUID: String?) -> [OutputDeviceControlState]
+    func setOutputDeviceVolume(uid: String, volume: Double) -> Bool
+    func setOutputDeviceMuted(uid: String, isMuted: Bool) -> Bool
+    func setHeadphoneListeningMode(_ mode: HeadphoneListeningMode, deviceUID: String) -> Bool
     func observeSleep(willSleep: @escaping () -> Void, didWake: @escaping () -> Void)
 }

@@ -57,8 +57,10 @@ final class CoreAudioSystem: SystemAudioProviding {
     private var timer: Timer?
     private var sleepObservers: [NSObjectProtocol] = []
     private var wakeWork: [DispatchWorkItem] = []
+    private var deviceFollowUpWork: [DispatchWorkItem] = []
     private var systemListeners: [Listener] = []
     private var processListeners: [AudioObjectID: Listener] = [:]
+    private var headphoneListeners: [AudioObjectID: Listener] = [:]
 
     func start(onChange: @escaping () -> Void) {
         handler = onChange
@@ -73,6 +75,7 @@ final class CoreAudioSystem: SystemAudioProviding {
         pending?.cancel()
         pending = nil
         cancelWakeWork()
+        cancelDeviceFollowUp()
         removeListeners()
         let center = NSWorkspace.shared.notificationCenter
         sleepObservers.forEach { center.removeObserver($0) }
@@ -127,7 +130,8 @@ final class CoreAudioSystem: SystemAudioProviding {
                 return nil
             }
             let name = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? uid
-            return OutputDeviceSnapshot(uid: uid, name: name)
+            let isBluetooth = CoreAudioProperty.isBluetoothOutput(deviceID)
+            return OutputDeviceSnapshot(uid: uid, name: name, isBluetooth: isBluetooth)
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -142,13 +146,15 @@ final class CoreAudioSystem: SystemAudioProviding {
             return SystemOutputState(volume: 1, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil, canControlVolume: false)
         }
         let name = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? uid
+        let isBluetoothOutput = CoreAudioProperty.isBluetoothOutput(deviceID)
         guard let levels = SystemVolumeControl.read(deviceID: deviceID) else {
             return SystemOutputState(
                 volume: 1,
                 isMuted: false,
                 outputDeviceUID: uid,
                 outputDeviceName: name,
-                canControlVolume: false
+                canControlVolume: false,
+                isBluetoothOutput: isBluetoothOutput
             )
         }
         return SystemOutputState(
@@ -156,8 +162,42 @@ final class CoreAudioSystem: SystemAudioProviding {
             isMuted: levels.isMuted,
             outputDeviceUID: uid,
             outputDeviceName: name,
-            canControlVolume: levels.canControlVolume
+            canControlVolume: levels.canControlVolume,
+            isBluetoothOutput: isBluetoothOutput
         )
+    }
+
+    func outputDeviceControls(defaultOutputUID: String?) -> [OutputDeviceControlState] {
+        let snapshots = outputDevices()
+        refreshHeadphoneListeners(for: snapshots)
+        return snapshots.map { snapshot in
+            let deviceID = CoreAudioProperty.deviceID(forUID: snapshot.uid)
+            let levels = deviceID.flatMap { SystemVolumeControl.read(deviceID: $0) }
+            let accessory = BluetoothListeningMode.accessoryState(
+                defaultOutputUID: snapshot.uid,
+                defaultOutputName: snapshot.name
+            )
+            return OutputDeviceControlState(
+                uid: snapshot.uid,
+                name: snapshot.name,
+                isBluetooth: snapshot.isBluetooth,
+                isSystemDefault: snapshot.uid == defaultOutputUID,
+                volume: levels?.volume ?? 1,
+                isMuted: levels?.isMuted ?? false,
+                canControlVolume: levels?.canControlVolume ?? false,
+                headphoneAccessory: accessory
+            )
+        }
+    }
+
+    func setOutputDeviceVolume(uid: String, volume: Double) -> Bool {
+        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid) else { return false }
+        return SystemVolumeControl.setVolume(deviceID: deviceID, volume: volume)
+    }
+
+    func setOutputDeviceMuted(uid: String, isMuted: Bool) -> Bool {
+        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid) else { return false }
+        return SystemVolumeControl.setMuted(deviceID: deviceID, isMuted: isMuted)
     }
 
     func setSystemVolume(_ volume: Double) -> Bool {
@@ -173,6 +213,11 @@ final class CoreAudioSystem: SystemAudioProviding {
     func setDefaultOutputDevice(uid: String) -> Bool {
         guard let deviceID = CoreAudioProperty.deviceID(forUID: uid) else { return false }
         return CoreAudioProperty.setDefaultOutputDevice(deviceID)
+    }
+
+    func setHeadphoneListeningMode(_ mode: HeadphoneListeningMode, deviceUID: String) -> Bool {
+        let name = outputDevices().first(where: { $0.uid == deviceUID })?.name
+        return BluetoothListeningMode.setMode(mode, defaultOutputUID: deviceUID, defaultOutputName: name)
     }
 
     private func defaultOutputDeviceID() -> AudioObjectID? {
@@ -203,6 +248,7 @@ final class CoreAudioSystem: SystemAudioProviding {
             queue: .main
         ) { [weak self] _ in
             self?.cancelWakeWork()
+            self?.cancelDeviceFollowUp()
             willSleep()
         })
         sleepObservers.append(center.addObserver(
@@ -229,6 +275,23 @@ final class CoreAudioSystem: SystemAudioProviding {
         wakeWork.removeAll()
     }
 
+    private func cancelDeviceFollowUp() {
+        deviceFollowUpWork.forEach { $0.cancel() }
+        deviceFollowUpWork.removeAll()
+    }
+
+    /// Default output and Bluetooth devices often appear before routes can start.
+    private func scheduleDeviceFollowUp() {
+        cancelDeviceFollowUp()
+        for delay in [0.75, 2.0, 4.0] {
+            let work = DispatchWorkItem { [weak self] in
+                self?.handler?()
+            }
+            deviceFollowUpWork.append(work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        }
+    }
+
     private func installSystemListeners() {
         let selectors: [AudioObjectPropertySelector] = [
             kAudioHardwarePropertyDevices,
@@ -237,10 +300,18 @@ final class CoreAudioSystem: SystemAudioProviding {
         ]
         for selector in selectors {
             addListener(objectID: CoreAudioProperty.system, selector: selector) { [weak self] in
+                guard let self else { return }
                 if selector == kAudioHardwarePropertyProcessObjectList {
-                    self?.refreshProcessListeners()
+                    refreshProcessListeners()
+                    emit()
+                    return
                 }
-                self?.emit()
+                if selector == kAudioHardwarePropertyDevices
+                    || selector == kAudioHardwarePropertyDefaultOutputDevice {
+                    emitForHardwareChange()
+                } else {
+                    emit()
+                }
             }
         }
     }
@@ -293,15 +364,54 @@ final class CoreAudioSystem: SystemAudioProviding {
         systemListeners.removeAll()
         processListeners.values.forEach { $0.remove() }
         processListeners.removeAll()
+        headphoneListeners.values.forEach { $0.remove() }
+        headphoneListeners.removeAll()
     }
 
-    private func emit() {
+    private func refreshHeadphoneListeners(for devices: [OutputDeviceSnapshot]) {
+        let wanted = Set(
+            devices.compactMap { snapshot in
+                BluetoothListeningMode.controlDeviceID(matchingUID: snapshot.uid, matchingName: snapshot.name)
+            }
+        )
+        for (controlID, listener) in headphoneListeners where !wanted.contains(controlID) {
+            listener.remove()
+            headphoneListeners.removeValue(forKey: controlID)
+        }
+        for controlID in wanted where headphoneListeners[controlID] == nil {
+            var address = AudioObjectPropertyAddress(
+                mSelector: BluetoothListeningMode.listeningModePropertySelector,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                self?.emit()
+            }
+            let status = AudioObjectAddPropertyListenerBlock(controlID, &address, DispatchQueue.main, block)
+            guard status == noErr else {
+                logger.error("Headphone listener failed: \(status)")
+                continue
+            }
+            headphoneListeners[controlID] = Listener(objectID: controlID, address: address, block: block)
+        }
+    }
+
+    private func emitForHardwareChange() {
+        emit(immediate: true)
+        scheduleDeviceFollowUp()
+    }
+
+    private func emit(immediate: Bool = false) {
         pending?.cancel()
         let work = DispatchWorkItem { [weak self] in
             self?.handler?()
         }
         pending = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+        if immediate {
+            DispatchQueue.main.async(execute: work)
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+        }
     }
 
     private func startTimer() {

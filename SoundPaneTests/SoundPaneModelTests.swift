@@ -255,6 +255,33 @@ private final class FakeSystem: SystemAudioProviding {
         return true
     }
 
+    func outputDeviceControls(defaultOutputUID: String?) -> [OutputDeviceControlState] {
+        deviceList.map { device in
+            OutputDeviceControlState(
+                uid: device.uid,
+                name: device.name,
+                isBluetooth: device.isBluetooth,
+                isSystemDefault: device.uid == defaultOutputUID,
+                volume: device.uid == defaultUID ? systemVolume : 1,
+                isMuted: device.uid == defaultUID ? systemMuted : false,
+                canControlVolume: true,
+                headphoneAccessory: .empty
+            )
+        }
+    }
+
+    func setOutputDeviceVolume(uid: String, volume: Double) -> Bool {
+        if uid == defaultUID { systemVolume = volume }
+        return true
+    }
+
+    func setOutputDeviceMuted(uid: String, isMuted: Bool) -> Bool {
+        if uid == defaultUID { systemMuted = isMuted }
+        return true
+    }
+
+    func setHeadphoneListeningMode(_ mode: HeadphoneListeningMode, deviceUID: String) -> Bool { true }
+
     func observeSleep(willSleep: @escaping () -> Void, didWake: @escaping () -> Void) {}
 
     func emit() { onChange?() }

@@ -59,8 +59,13 @@
 		A10000000000000000000082 /* AddAppSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000080 /* AddAppSheet.swift */; };
 		A10000000000000000000084 /* SystemOutputCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000083 /* SystemOutputCard.swift */; };
 		A10000000000000000000085 /* SystemOutputCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000083 /* SystemOutputCard.swift */; };
+		A100000000000000000000A4 /* OutputDevicesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A5 /* OutputDevicesCard.swift */; };
+		A100000000000000000000A7 /* OutputDevicesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A5 /* OutputDevicesCard.swift */; };
 		A10000000000000000000087 /* SystemVolumeControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000086 /* SystemVolumeControl.swift */; };
 		A10000000000000000000088 /* SystemVolumeControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000086 /* SystemVolumeControl.swift */; };
+		A100000000000000000000A0 /* BluetoothListeningMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009F /* BluetoothListeningMode.swift */; };
+		A100000000000000000000A2 /* BluetoothListeningMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009F /* BluetoothListeningMode.swift */; };
+		A100000000000000000000A3 /* BluetoothListeningModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A1 /* BluetoothListeningModeTests.swift */; };
 		A1000000000000000000008A /* AudioCapturePermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000089 /* AudioCapturePermission.swift */; };
 		A1000000000000000000008B /* AudioCapturePermission.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000089 /* AudioCapturePermission.swift */; };
 		A1000000000000000000008D /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000008C /* LaunchAtLogin.swift */; };
@@ -92,7 +97,10 @@
 		A1000000000000000000007D /* ControlCenterChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlCenterChrome.swift; sourceTree = "<group>"; };
 		A10000000000000000000080 /* AddAppSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAppSheet.swift; sourceTree = "<group>"; };
 		A10000000000000000000083 /* SystemOutputCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemOutputCard.swift; sourceTree = "<group>"; };
+		A100000000000000000000A5 /* OutputDevicesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputDevicesCard.swift; sourceTree = "<group>"; };
 		A10000000000000000000086 /* SystemVolumeControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolumeControl.swift; sourceTree = "<group>"; };
+		A1000000000000000000009F /* BluetoothListeningMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothListeningMode.swift; sourceTree = "<group>"; };
+		A100000000000000000000A1 /* BluetoothListeningModeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothListeningModeTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000089 /* AudioCapturePermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCapturePermission.swift; sourceTree = "<group>"; };
 		A1000000000000000000008C /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
 		A10000000000000000000092 /* SettingsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPanel.swift; sourceTree = "<group>"; };
@@ -172,6 +180,7 @@
 				A1000000000000000000001B /* CoreAudioSystem.swift */,
 				A1000000000000000000001E /* CoreAudioRoutingEngine.swift */,
 				A10000000000000000000086 /* SystemVolumeControl.swift */,
+				A1000000000000000000009F /* BluetoothListeningMode.swift */,
 				A10000000000000000000089 /* AudioCapturePermission.swift */,
 			);
 			path = Audio;
@@ -192,6 +201,7 @@
 				A1000000000000000000007D /* ControlCenterChrome.swift */,
 				A10000000000000000000080 /* AddAppSheet.swift */,
 				A10000000000000000000083 /* SystemOutputCard.swift */,
+				A100000000000000000000A5 /* OutputDevicesCard.swift */,
 				A10000000000000000000092 /* SettingsPanel.swift */,
 				A10000000000000000000095 /* MenuBarController.swift */,
 				A1000000000000000000009A /* SoundPanePreferences.swift */,
@@ -238,6 +248,7 @@
 				A1000000000000000000002F /* SampleRendererTests.swift */,
 				A10000000000000000000031 /* SoundPaneModelTests.swift */,
 				A1000000000000000000007B /* InstalledAudioAppCatalogTests.swift */,
+				A100000000000000000000A1 /* BluetoothListeningModeTests.swift */,
 			);
 			path = SoundPaneTests;
 			sourceTree = "<group>";
@@ -369,7 +380,9 @@
 				A1000000000000000000007E /* ControlCenterChrome.swift in Sources */,
 				A10000000000000000000081 /* AddAppSheet.swift in Sources */,
 				A10000000000000000000084 /* SystemOutputCard.swift in Sources */,
+				A100000000000000000000A4 /* OutputDevicesCard.swift in Sources */,
 				A10000000000000000000087 /* SystemVolumeControl.swift in Sources */,
+				A100000000000000000000A0 /* BluetoothListeningMode.swift in Sources */,
 				A1000000000000000000008A /* AudioCapturePermission.swift in Sources */,
 				A1000000000000000000008D /* LaunchAtLogin.swift in Sources */,
 				A10000000000000000000093 /* SettingsPanel.swift in Sources */,
@@ -401,7 +414,9 @@
 				A1000000000000000000007F /* ControlCenterChrome.swift in Sources */,
 				A10000000000000000000082 /* AddAppSheet.swift in Sources */,
 				A10000000000000000000085 /* SystemOutputCard.swift in Sources */,
+				A100000000000000000000A7 /* OutputDevicesCard.swift in Sources */,
 				A10000000000000000000088 /* SystemVolumeControl.swift in Sources */,
+				A100000000000000000000A2 /* BluetoothListeningMode.swift in Sources */,
 				A1000000000000000000008B /* AudioCapturePermission.swift in Sources */,
 				A1000000000000000000008E /* LaunchAtLogin.swift in Sources */,
 				A10000000000000000000094 /* SettingsPanel.swift in Sources */,
@@ -414,6 +429,7 @@
 				A1000000000000000000002E /* SettingsStoreTests.swift in Sources */,
 				A10000000000000000000030 /* SampleRendererTests.swift in Sources */,
 				A10000000000000000000032 /* SoundPaneModelTests.swift in Sources */,
+				A100000000000000000000A3 /* BluetoothListeningModeTests.swift in Sources */,
 				A1000000000000000000007C /* InstalledAudioAppCatalogTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

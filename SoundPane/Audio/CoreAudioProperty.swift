@@ -194,6 +194,23 @@ enum CoreAudioProperty {
         return AudioObjectHasProperty(objectID, &address)
     }
 
+    static func isPropertySettable(
+        _ objectID: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal,
+        element: UInt32 = kAudioObjectPropertyElementMain
+    ) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: scope,
+            mElement: element
+        )
+        guard AudioObjectHasProperty(objectID, &address) else { return false }
+        var settable: DarwinBoolean = false
+        guard AudioObjectIsPropertySettable(objectID, &address, &settable) == noErr else { return false }
+        return settable.boolValue
+    }
+
     static func setFloat64(
         _ objectID: AudioObjectID,
         _ selector: AudioObjectPropertySelector,
@@ -251,6 +268,12 @@ enum CoreAudioProperty {
             return nil
         }
         return value
+    }
+
+    static func isBluetoothOutput(_ deviceID: AudioObjectID) -> Bool {
+        guard let transport = uint32(deviceID, kAudioDevicePropertyTransportType) else { return false }
+        return transport == kAudioDeviceTransportTypeBluetooth
+            || transport == kAudioDeviceTransportTypeBluetoothLE
     }
 
     static func outputStreamCount(_ deviceID: AudioObjectID) -> Int {

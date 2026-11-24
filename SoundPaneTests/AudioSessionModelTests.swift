@@ -60,13 +60,16 @@ final class AudioSessionModelTests: XCTestCase {
 
         let away = model.routes(devices: [speakers], defaultOutputUID: speakers.uid)
         XCTAssertEqual(away.first?.outputDeviceUID, speakers.uid)
-        let note = model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: now).first?.fallbackNote
-        XCTAssertEqual(note, "Using system output until Headphones returns.")
+        let awayRow = model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: now).first
+        XCTAssertEqual(awayRow?.fallbackNote, "Using system output until Headphones returns.")
+        XCTAssertEqual(awayRow?.outputPickerSelection, speakers.uid)
         XCTAssertEqual(model.setting(for: "us.zoom.xos").outputDeviceUID, headphones.uid)
 
         let back = model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid)
         XCTAssertEqual(back.first?.outputDeviceUID, headphones.uid)
-        XCTAssertNil(model.rows(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now).first?.fallbackNote)
+        let backRow = model.rows(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now).first
+        XCTAssertNil(backRow?.fallbackNote)
+        XCTAssertEqual(backRow?.outputPickerSelection, headphones.uid)
     }
 
     func testFullScaleSystemOutputIsNotStored() {

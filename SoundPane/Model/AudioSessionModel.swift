@@ -174,6 +174,11 @@ final class AudioSessionModel {
             isAwaitingAudio: isAwaitingAudio,
             isPinned: isPinned,
             setting: setting,
+            outputPickerSelection: RouteResolver.pickerSelection(
+                setting: setting,
+                devices: devices,
+                resolution: resolution
+            ),
             fallbackNote: resolution.fallbackNote
         )
     }

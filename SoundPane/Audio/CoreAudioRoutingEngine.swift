@@ -202,7 +202,8 @@ private final class LiveRoute {
             throw EngineFailure(context: "Output route", status: aggregateStatus)
         }
         aggregateID = createdAggregate
-        setPreferredBufferSize(512, deviceID: createdAggregate)
+        let bufferFrames: UInt32 = CoreAudioProperty.isBluetoothOutput(hardwareID) ? 1024 : 512
+        setPreferredBufferSize(bufferFrames, deviceID: createdAggregate)
         try validateOutputFormat(createdAggregate)
 
         let placement = try tapPlacement(aggregate: createdAggregate, hardware: hardwareID, tap: createdTap)

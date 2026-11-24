@@ -54,6 +54,23 @@ final class RouteResolverTests: XCTestCase {
         XCTAssertEqual(resolution.fallbackNote, "Using Speakers until Headphones returns.")
     }
 
+    func testPickerShowsEffectiveOutputWhileSavedDeviceIsAway() {
+        let setting = AppAudioSetting(volume: 1, isMuted: false, outputDeviceUID: headphones.uid, outputDeviceName: headphones.name)
+        let resolution = RouteResolver.resolve(setting: setting, devices: [speakers], defaultOutputUID: speakers.uid)
+        XCTAssertEqual(
+            RouteResolver.pickerSelection(setting: setting, devices: [speakers], resolution: resolution),
+            speakers.uid
+        )
+        XCTAssertEqual(
+            RouteResolver.pickerSelection(
+                setting: setting,
+                devices: [speakers, headphones],
+                resolution: RouteResolver.resolve(setting: setting, devices: [speakers, headphones], defaultOutputUID: speakers.uid)
+            ),
+            headphones.uid
+        )
+    }
+
     func testNoDevicesDoesNotIntercept() {
         let setting = AppAudioSetting(volume: 0.4, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil)
         let resolution = RouteResolver.resolve(setting: setting, devices: [], defaultOutputUID: nil)

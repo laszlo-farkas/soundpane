@@ -12,6 +12,7 @@ final class SoundPaneModel: ObservableObject {
         outputDeviceName: nil,
         canControlVolume: false
     )
+    @Published private(set) var outputDeviceControls: [OutputDeviceControlState] = []
     @Published private(set) var statusMessage: String?
     @Published private(set) var hasCustomSettings = false
     @Published private(set) var pinnedApps: [PinnedApp] = []
@@ -28,6 +29,7 @@ final class SoundPaneModel: ObservableObject {
     private var isShutdown = false
     private var sleeping = false
     private var forceEngineSync = false
+    private var lastPublishedDefaultOutputUID: String?
 
     init(
         store: SettingsStore,
@@ -102,12 +104,12 @@ final class SoundPaneModel: ObservableObject {
 
     func setSystemVolume(_ volume: Double) {
         guard system.setSystemVolume(volume) else { return }
-        systemOutput = system.systemOutputState()
+        refreshOutputControls()
     }
 
     func setSystemMuted(_ isMuted: Bool) {
         guard system.setSystemMuted(isMuted) else { return }
-        systemOutput = system.systemOutputState()
+        refreshOutputControls()
     }
 
     func setSystemOutputDevice(uid: String) {
@@ -116,6 +118,27 @@ final class SoundPaneModel: ObservableObject {
             forceEngineSync = true
             refresh()
         }
+    }
+
+    func setOutputDeviceVolume(uid: String, volume: Double) {
+        guard system.setOutputDeviceVolume(uid: uid, volume: volume) else { return }
+        refreshOutputControls()
+    }
+
+    func setOutputDeviceMuted(uid: String, isMuted: Bool) {
+        guard system.setOutputDeviceMuted(uid: uid, isMuted: isMuted) else { return }
+        refreshOutputControls()
+    }
+
+    func setHeadphoneListeningMode(_ mode: HeadphoneListeningMode, deviceUID: String) {
+        guard system.setHeadphoneListeningMode(mode, deviceUID: deviceUID) else { return }
+        refreshOutputControls()
+    }
+
+    private func refreshOutputControls() {
+        let defaultUID = system.defaultOutputUID()
+        outputDeviceControls = system.outputDeviceControls(defaultOutputUID: defaultUID)
+        systemOutput = system.systemOutputState()
     }
 
     func addPinnedApp(_ app: IdleAppSnapshot) {
@@ -183,8 +206,13 @@ final class SoundPaneModel: ObservableObject {
         let moment = now()
         let deviceList = system.outputDevices()
         let defaultUID = system.defaultOutputUID()
+        if let previousDefaultOutputUID = lastPublishedDefaultOutputUID, previousDefaultOutputUID != defaultUID {
+            forceEngineSync = true
+        }
+        lastPublishedDefaultOutputUID = defaultUID
         devices = deviceList
         systemOutput = system.systemOutputState()
+        outputDeviceControls = system.outputDeviceControls(defaultOutputUID: defaultUID)
         rows = session.rows(devices: deviceList, defaultOutputUID: defaultUID, now: moment)
         pinnedApps = session.pinnedApps
         hasCustomSettings = !session.settings.isEmpty

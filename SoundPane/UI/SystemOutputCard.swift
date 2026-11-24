@@ -59,6 +59,13 @@ struct SystemOutputCard: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
+            if state.isBluetoothOutput {
+                Text("For adjusted apps, built-in speakers here with headphones chosen per app usually sounds cleaner on Bluetooth.")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
