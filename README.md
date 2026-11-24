@@ -16,6 +16,14 @@ To run the latest **App Store-shaped** sandbox build from the terminal (stops an
 
 That uses the **SoundPane-Sandboxed** scheme and **Debug-Sandboxed**. Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` (for example `Release-Sandboxed`).
 
+A **Developer ID–signed** zip for another Mac (Release-Sandboxed):
+
+```bash
+./scripts/package-release.sh
+```
+
+Output: `dist/SoundPane-1.0-Release-Sandboxed.zip`. Optional notarization: set up `xcrun notarytool store-credentials`, then `NOTARYTOOL_PROFILE=notarytool ./scripts/package-release.sh`.
+
 In Debug builds the panel footer shows **Debug** and the time the binary was last built so you can confirm you are not looking at an old process.
 
 SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings…** and **Quit SoundPane**.
