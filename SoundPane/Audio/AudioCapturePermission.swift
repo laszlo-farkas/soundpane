@@ -5,27 +5,34 @@ import os
 
 /// Triggers the macOS **System Audio Recording** prompt using the public process-tap API (no private TCC SPI).
 enum AudioCapturePermission {
-    private static let promptedKey = "com.laszlo-farkas.soundpane.audioCapturePrompted"
+    static let grantedNotification = Notification.Name("com.laszlo-farkas.soundpane.audioCaptureGranted")
+
+    private static let grantedKey = "com.laszlo-farkas.soundpane.audioCaptureGranted"
     private static let logger = Logger(subsystem: SoundPaneIdentity.bundleID, category: "permission")
 
-    static func requestOnFirstLaunchIfNeeded() {
-        guard !UserDefaults.standard.bool(forKey: promptedKey) else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            runProbe()
+    /// Show the system prompt as soon as the app starts, and on later launches until capture works.
+    static func requestOnLaunchIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: grantedKey) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            _ = runProbe()
         }
     }
 
-    private static func runProbe() {
-        let finished: Bool
-        defer {
-            UserDefaults.standard.set(true, forKey: promptedKey)
-            if finished {
-                logger.info("System audio recording permission probe finished.")
-            } else {
-                logger.notice("System audio recording permission was not granted yet.")
-            }
+    /// Call when route setup fails with a permission error (e.g. user revoked access in Settings).
+    static func clearStoredGrant() {
+        UserDefaults.standard.removeObject(forKey: grantedKey)
+    }
+
+    @discardableResult
+    private static func runProbe() -> Bool {
+        if probeTapCreation() {
+            UserDefaults.standard.set(true, forKey: grantedKey)
+            logger.info("System audio recording permission is active.")
+            NotificationCenter.default.post(name: grantedNotification, object: nil)
+            return true
         }
-        finished = probeTapCreation()
+        logger.notice("System audio recording permission was not granted yet.")
+        return false
     }
 
     @discardableResult

@@ -40,8 +40,25 @@ struct MenuBarExtraWindowConfigurator: NSViewRepresentable {
         } else {
             installLegacyPopoverChrome(in: contentView)
         }
+        tuneWindowMaterials(in: contentView)
 
         window.invalidateShadow()
+    }
+
+    private static func tuneWindowMaterials(in view: NSView) {
+        if let effect = view as? NSVisualEffectView {
+            effect.material = .menu
+            effect.blendingMode = .behindWindow
+            effect.state = .active
+        }
+        let typeName = String(describing: type(of: view))
+        if typeName.contains("Popover") || view.className.contains("Popover") {
+            view.wantsLayer = true
+            view.layer?.backgroundColor = NSColor.clear.cgColor
+        }
+        for subview in view.subviews {
+            tuneWindowMaterials(in: subview)
+        }
     }
 
     @available(macOS, introduced: 14.2, obsoleted: 26.0)
@@ -59,7 +76,7 @@ struct MenuBarExtraWindowConfigurator: NSViewRepresentable {
             contentView.addSubview(backdrop, positioned: .below, relativeTo: nil)
         }
         backdrop.frame = bounds
-        backdrop.material = .popover
+        backdrop.material = .menu
         backdrop.blendingMode = .behindWindow
         backdrop.state = .active
         backdrop.wantsLayer = true
@@ -104,6 +121,10 @@ struct MenuBarExtraWindowConfigurator: NSViewRepresentable {
             if id == LegacyChromeSubviewID.backdrop || id == LegacyChromeSubviewID.border { continue }
             transparentize(in: subview)
         }
+    }
+
+    static func tunePopoverWindowMaterials(in view: NSView) {
+        tuneWindowMaterials(in: view)
     }
 
     private static func disableScrollViewBackgrounds(in view: NSView) {
@@ -151,35 +172,14 @@ private final class PopoverBorderOverlayView: NSView {
 }
 
 extension View {
-    /// System popover chrome: `NSVisualEffectView` popover material (Liquid Glass when built with a macOS 26 SDK).
+    /// Menu-bar panel chrome: on current macOS rely on the popover window material; avoid stacking opaque layers.
     @ViewBuilder
     func nativeMenuBarPopoverSurface() -> some View {
         let shape = RoundedRectangle(cornerRadius: ControlCenterMetrics.panelCornerRadius, style: .continuous)
         background {
             shape.fill(.clear)
-                .background(LegacyPopoverMaterial(cornerRadius: ControlCenterMetrics.panelCornerRadius))
-                .overlay(shape.strokeBorder(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 1))
+                .overlay(shape.strokeBorder(Color(nsColor: .separatorColor).opacity(0.35), lineWidth: 1))
         }
-    }
-}
-
-private struct LegacyPopoverMaterial: NSViewRepresentable {
-    var cornerRadius: CGFloat
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .popover
-        view.blendingMode = .behindWindow
-        view.state = .active
-        view.wantsLayer = true
-        view.layer?.cornerRadius = cornerRadius
-        view.layer?.cornerCurve = .continuous
-        view.layer?.masksToBounds = true
-        return view
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.layer?.cornerRadius = cornerRadius
     }
 }
 

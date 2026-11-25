@@ -14,6 +14,18 @@ final class RouteResolverTests: XCTestCase {
         XCTAssertNil(resolution.fallbackNote)
     }
 
+    func testPassthroughCanBeTappedForLivePinnedMetering() {
+        let resolution = RouteResolver.resolve(
+            setting: .passthrough,
+            devices: [speakers],
+            defaultOutputUID: speakers.uid,
+            tapPassthroughWhileActive: true
+        )
+        XCTAssertTrue(resolution.shouldIntercept)
+        XCTAssertEqual(resolution.gain, 1)
+        XCTAssertEqual(resolution.outputDeviceUID, speakers.uid)
+    }
+
     func testVolumeUsesTheSystemOutput() {
         let setting = AppAudioSetting(volume: 0.4, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil)
         let resolution = RouteResolver.resolve(setting: setting, devices: [speakers, headphones], defaultOutputUID: speakers.uid)

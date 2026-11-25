@@ -12,7 +12,7 @@ The **SoundPane Sandboxed** scheme still builds. It uses `SoundPane/SoundPane-Sa
 
 ### The panel is an `NSStatusItem` popover
 
-`NSStatusItem` + `NSPopover` gives left-click toggle, right-click Quit/Settings, and click-outside dismiss without fighting `MenuBarExtra` context menus. After show, the popover is re-shown a few times on short delays so the arrow stays under the icon once SwiftUI finishes its first layout. Clamping only pulls the window in when it would leave the visible frame; horizontal re-centering is avoided so the arrow does not drift off the icon. Volume sliders show a live percent label (`0%`…`200%` on apps).
+`NSStatusItem` + `NSPopover` gives left-click toggle, right-click Quit/Settings, and click-outside dismiss without fighting `MenuBarExtra` context menus. The popover hides its anchor arrow (`shouldHideAnchor`) because menu-bar icons reorder and the triangle misaligns. After show, the panel is re-shown a few times on short delays so height settles once SwiftUI finishes its first layout; clamping only pulls the window in when it would leave the visible frame. Chrome uses a single `.menu` vibrancy layer—no stacked SwiftUI backdrop on top of the system popover glass. Volume sliders show a live percent label (`0%`…`200%` on apps).
 
 ### Quit tears taps down; signal handlers do not
 
@@ -24,7 +24,7 @@ Process taps shipped in macOS 14.2 (`API_AVAILABLE(macos(14.2))` on `AudioHardwa
 
 ### No driver, one tap per adjusted app
 
-An app at 100%, unmuted, on the system output is not tapped. Per-app boost above 100% (up to 200%) is tap gain, so it is always intercepted like any sub-unity volume. Anything else gets one private stereo mixdown tap of that app's Core Audio process objects, with `.mutedWhenTapped`, wrapped in a private aggregate whose clock master is the chosen output device. The IO callback multiplies samples by the slider gain and writes them to that device. Several apps are several aggregates; the HAL mixes them onto the hardware.
+An app at 100%, unmuted, on the system output is not tapped unless it is pinned in the list and playing now (so live meters and mute work immediately). Per-app boost above 100% (up to 200%) is tap gain, so it is always intercepted like any sub-unity volume. Anything else gets one private stereo mixdown tap of that app's Core Audio process objects, with `.mutedWhenTapped`, wrapped in a private aggregate whose clock master is the chosen output device. The IO callback multiplies samples by the slider gain and writes them to that device. Several apps are several aggregates; the HAL mixes them onto the hardware.
 
 The tap list uses `kAudioAggregateDeviceTapListKey` and `kAudioSubTapDriftCompensationKey` so the tap follows the output device's clock. `kAudioAggregateDeviceTapAutoStartKey` is on, so the callback runs when the tapped app is producing audio instead of spinning while it is silent.
 

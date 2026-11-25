@@ -33,7 +33,14 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
         self.model = model
         AppModelHolder.install(model)
         menuBar = MenuBarController(model: model)
-        AudioCapturePermission.requestOnFirstLaunchIfNeeded()
+        AudioCapturePermission.requestOnLaunchIfNeeded()
+        NotificationCenter.default.addObserver(
+            forName: AudioCapturePermission.grantedNotification,
+            object: nil,
+            queue: .main
+        ) { [weak model] _ in
+            model?.refresh()
+        }
         model.refresh()
     }
 

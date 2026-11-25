@@ -8,16 +8,17 @@ struct RouteResolution: Equatable, Sendable {
 }
 
 enum RouteResolver {
-    /// Full volume, unmuted, and system output stay on the normal mix. Anything else is intercepted.
+    /// Full volume, unmuted, and system output stay on the normal mix unless `tapPassthroughWhileActive`.
     /// A missing chosen device falls back to the current system output and the saved UID is left untouched.
     static func resolve(
         setting: AppAudioSetting,
         devices: [OutputDeviceSnapshot],
         defaultOutputUID: String?,
-        isOutputAvailable: ((String) -> Bool)? = nil
+        isOutputAvailable: ((String) -> Bool)? = nil,
+        tapPassthroughWhileActive: Bool = false
     ) -> RouteResolution {
         let gain = setting.gain
-        guard !setting.isPassthrough else {
+        if setting.isPassthrough, !tapPassthroughWhileActive {
             return RouteResolution(shouldIntercept: false, gain: 1, outputDeviceUID: nil, fallbackNote: nil)
         }
 

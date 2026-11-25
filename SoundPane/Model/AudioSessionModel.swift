@@ -211,15 +211,19 @@ final class AudioSessionModel {
         now: Date,
         isOutputAvailable: ((String) -> Bool)? = nil
     ) -> [RouteRequest] {
-        tracked.values.compactMap { entry in
+        let pinnedIDs = Set(pinnedApps.map(\.bundleID))
+        return tracked.values.compactMap { entry in
             let objectIDs = activeRouteProcessObjectIDs(entry, now: now)
             guard !objectIDs.isEmpty else { return nil }
             let setting = setting(for: entry.bundleID)
+            let tapPassthrough =
+                pinnedIDs.contains(entry.bundleID) && entry.isProducingAudio && setting.isPassthrough
             let resolution = RouteResolver.resolve(
                 setting: setting,
                 devices: devices,
                 defaultOutputUID: defaultOutputUID,
-                isOutputAvailable: isOutputAvailable
+                isOutputAvailable: isOutputAvailable,
+                tapPassthroughWhileActive: tapPassthrough
             )
             guard resolution.shouldIntercept, let uid = resolution.outputDeviceUID else { return nil }
             return RouteRequest(

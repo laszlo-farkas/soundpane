@@ -103,7 +103,10 @@ final class AudioSessionModelTests: XCTestCase {
         model.setMuted(bundleID: "com.spotify.client", isMuted: true)
         model.resetAll()
         XCTAssertTrue(model.settings.isEmpty)
-        XCTAssertTrue(model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now).isEmpty)
+        let routes = model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now)
+        XCTAssertEqual(routes.count, 1)
+        XCTAssertEqual(routes[0].bundleID, "com.spotify.client")
+        XCTAssertEqual(routes[0].gain, 1)
     }
 
     func testHelpersRouteAndSaveAsTheParent() {

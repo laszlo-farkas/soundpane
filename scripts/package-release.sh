@@ -27,6 +27,18 @@ if [[ ! -d "$APP" ]]; then
   exit 1
 fi
 
+SIGN_IDENTITY="${SOUNDPANE_SIGN_IDENTITY:-YOUR_DEVELOPER_ID_SIGN_IDENTITY}"
+echo "→ Re-signing for distribution (hardened runtime, secure timestamp)…"
+ENTS=$(mktemp -t soundpane-ents).plist
+codesign -d --entitlements :- "$APP" > "$ENTS" 2>/dev/null
+/usr/libexec/PlistBuddy -c "Delete :com.apple.security.get-task-allow" "$ENTS" 2>/dev/null || true
+codesign --force --options runtime --timestamp --entitlements "$ENTS" --sign "$SIGN_IDENTITY" "$APP"
+rm -f "$ENTS"
+if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow; then
+  echo "✗ get-task-allow is still in the app signature" >&2
+  exit 1
+fi
+
 echo "→ Verifying signature…"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
@@ -52,8 +64,7 @@ if [[ -n "$NOTARY_PROFILE" ]]; then
 else
   echo ""
   echo "Tip: For Gatekeeper on other Macs without right-click Open, notarize once:"
-  echo "  xcrun notarytool store-credentials notarytool --apple-id YOU@email --team-id YOUR_TEAM_ID"
-  echo "  NOTARYTOOL_PROFILE=notarytool $0"
+  echo "  NOTARYTOOL_PROFILE=<your-keychain-profile> $0   # if aTerm notary keychain profile exists"
 fi
 
 codesign -dv --verbose=4 "$APP" 2>&1 | rg -i "Authority|TeamIdentifier|runtime" || true

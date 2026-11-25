@@ -198,6 +198,7 @@ final class CoreAudioSystem: SystemAudioProviding {
         }
         .sorted { lhs, rhs in
             if lhs.isSystemDefault != rhs.isSystemDefault { return lhs.isSystemDefault }
+            if lhs.canControlVolume != rhs.canControlVolume { return lhs.canControlVolume }
             if lhs.isVirtual != rhs.isVirtual { return !lhs.isVirtual }
             return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
         }
