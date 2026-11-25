@@ -36,7 +36,7 @@ struct OutputDevicesCard: View {
                     .foregroundStyle(.secondary)
             }
 
-            if visibleDevices.count > ControlCenterMetrics.outputsScrollRowThreshold {
+            if visibleDevices.count >= ControlCenterMetrics.outputsScrollRowThreshold {
                 ScrollView(.vertical, showsIndicators: true) {
                     deviceList(visibleDevices)
                 }

@@ -196,8 +196,9 @@ enum ControlCenterMetrics {
     static let sectionSpacing: CGFloat = 0
     static let rowVerticalPadding: CGFloat = 6
     static let controlRowSpacing: CGFloat = 6
-    static let outputsScrollMaxHeight: CGFloat = 220
-    static let outputsScrollRowThreshold = 3
+    /// ~two output rows visible before vertical scrolling.
+    static let outputsScrollMaxHeight: CGFloat = 136
+    static let outputsScrollRowThreshold = 2
 }
 
 struct PopoverDivider: View {

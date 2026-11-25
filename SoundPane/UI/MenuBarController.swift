@@ -102,11 +102,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let isContextClick = event.type == .rightMouseUp
             || (event.type == .leftMouseUp && event.modifierFlags.contains(.control))
         if isContextClick {
-            contextMenu.popUp(
-                positioning: nil,
-                at: NSPoint(x: 0, y: sender.bounds.height + 2),
-                in: sender
-            )
+            presentContextMenu(on: sender)
             return
         }
         togglePanel(on: sender)
@@ -143,6 +139,31 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         alignPopover(toStatusBarButton: button)
     }
 
+    /// Screen Y for the top edge of menu-style panels under the status item (popover + context menu).
+    private func menuStylePanelTopScreenY(for button: NSStatusBarButton) -> CGFloat? {
+        guard let buttonWindow = button.window else { return nil }
+        let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        let screen = NSScreen.screens.first { screen in
+            screen.frame.intersects(buttonFrame) || screen.frame.contains(buttonFrame.origin)
+        } ?? buttonWindow.screen ?? NSScreen.main
+        guard let visible = screen?.visibleFrame else { return nil }
+        let menuBarBottomY = max(buttonFrame.minY, visible.maxY)
+        return menuBarBottomY - Self.panelGapBelowMenuBar
+    }
+
+    private func presentContextMenu(on button: NSStatusBarButton) {
+        guard let buttonWindow = button.window,
+              let topY = menuStylePanelTopScreenY(for: button)
+        else {
+            contextMenu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height), in: button)
+            return
+        }
+        let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        let pointInWindow = buttonWindow.convertPoint(fromScreen: NSPoint(x: buttonFrame.midX, y: topY))
+        let pointInButton = button.convert(pointInWindow, from: nil)
+        contextMenu.popUp(positioning: nil, at: pointInButton, in: button)
+    }
+
     /// Bottom edge of the status button so the panel sits tight under the icon (no arrow padding).
     private func popoverAnchorRect(for button: NSStatusBarButton) -> NSRect {
         let bounds = button.bounds
@@ -164,8 +185,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         guard let visible = screen?.visibleFrame else { return }
 
         let margin: CGFloat = 8
-        let menuBarBottomY = max(buttonFrame.minY, visible.maxY)
-        let desiredWindowTopY = menuBarBottomY - Self.panelGapBelowMenuBar
+        let desiredWindowTopY = menuStylePanelTopScreenY(for: button) ?? visible.maxY
 
         var origin = popoverWindow.frame.origin
         let size = popoverWindow.frame.size
