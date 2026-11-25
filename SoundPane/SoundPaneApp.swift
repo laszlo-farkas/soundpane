@@ -33,7 +33,6 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
         self.model = model
         AppModelHolder.install(model)
         menuBar = MenuBarController(model: model)
-        AudioCapturePermission.requestOnLaunchIfNeeded()
         NotificationCenter.default.addObserver(
             forName: AudioCapturePermission.grantedNotification,
             object: nil,
@@ -41,7 +40,20 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
         ) { [weak model] _ in
             model?.refresh()
         }
-        model.refresh()
+        NotificationCenter.default.addObserver(
+            forName: UsageLicenseGate.acceptedNotification,
+            object: nil,
+            queue: .main
+        ) { [weak model] _ in
+            AudioCapturePermission.requestOnLaunchIfNeeded()
+            model?.refresh()
+        }
+        if UsageLicenseGate.isAccepted {
+            AudioCapturePermission.requestOnLaunchIfNeeded()
+            model.refresh()
+        } else {
+            UsageLicenseWindowController.shared.presentRequiredIfNeeded()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

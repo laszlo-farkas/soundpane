@@ -117,6 +117,10 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             closePanelIfShown()
             return
         }
+        guard UsageLicenseGate.isAccepted else {
+            UsageLicenseWindowController.shared.presentRequired()
+            return
+        }
         model.refresh()
         popover.show(relativeTo: popoverAnchorRect(for: button), of: button, preferredEdge: .minY)
         schedulePopoverReposition(to: button)
@@ -255,6 +259,10 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     @objc private func openSettings() {
+        guard UsageLicenseGate.isAccepted else {
+            UsageLicenseWindowController.shared.presentRequired()
+            return
+        }
         SoundPanePreferences.open()
     }
 

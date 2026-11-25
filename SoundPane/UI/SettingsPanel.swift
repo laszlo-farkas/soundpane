@@ -20,6 +20,12 @@ struct SettingsPanel: View {
                 }
 
                 Section {
+                    Button("Terms of Use & Hearing Safety…") {
+                        UsageLicenseWindowController.shared.presentForReview()
+                    }
+                }
+
+                Section {
                     pinnedAppsList
                 } header: {
                     HStack {

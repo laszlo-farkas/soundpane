@@ -78,6 +78,11 @@
 		A1000000000000000000009C /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
 		A1000000000000000000009E /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
 		A100000000000000000000B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B2 /* Assets.xcassets */; };
+		A100000000000000000000B5 /* UsageLicenseGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B6 /* UsageLicenseGate.swift */; };
+		A100000000000000000000B7 /* UsageLicenseGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B6 /* UsageLicenseGate.swift */; };
+		A100000000000000000000B8 /* UsageLicenseAgreement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B9 /* UsageLicenseAgreement.swift */; };
+		A100000000000000000000BA /* UsageLicenseAgreement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B9 /* UsageLicenseAgreement.swift */; };
+		A100000000000000000000BB /* UsageLicenseGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BC /* UsageLicenseGateTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -101,6 +106,9 @@
 		A1000000000000000000009F /* BluetoothListeningMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothListeningMode.swift; sourceTree = "<group>"; };
 		A100000000000000000000A1 /* BluetoothListeningModeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothListeningModeTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000B4 /* OutputDeviceClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputDeviceClassifierTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000B6 /* UsageLicenseGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageLicenseGate.swift; sourceTree = "<group>"; };
+		A100000000000000000000B9 /* UsageLicenseAgreement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageLicenseAgreement.swift; sourceTree = "<group>"; };
+		A100000000000000000000BC /* UsageLicenseGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageLicenseGateTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000089 /* AudioCapturePermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCapturePermission.swift; sourceTree = "<group>"; };
 		A1000000000000000000008C /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
 		A10000000000000000000092 /* SettingsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPanel.swift; sourceTree = "<group>"; };
@@ -217,6 +225,7 @@
 				A10000000000000000000095 /* MenuBarController.swift */,
 				A1000000000000000000009A /* SoundPanePreferences.swift */,
 				A1000000000000000000009D /* SettingsWindowController.swift */,
+				A100000000000000000000B9 /* UsageLicenseAgreement.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -229,6 +238,14 @@
 				A1000000000000000000008C /* LaunchAtLogin.swift */,
 			);
 			path = System;
+			sourceTree = "<group>";
+		};
+		A100000000000000000000BD /* Legal */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000000B6 /* UsageLicenseGate.swift */,
+			);
+			path = Legal;
 			sourceTree = "<group>";
 		};
 		A1000000000000000000004A /* SoundPane */ = {
@@ -244,6 +261,7 @@
 				A1000000000000000000004B /* Model */,
 				A1000000000000000000004C /* Audio */,
 				A1000000000000000000004D /* Persistence */,
+				A100000000000000000000BD /* Legal */,
 				A10000000000000000000098 /* System */,
 				A1000000000000000000004E /* UI */,
 			);
@@ -262,6 +280,7 @@
 				A1000000000000000000007B /* InstalledAudioAppCatalogTests.swift */,
 				A100000000000000000000A1 /* BluetoothListeningModeTests.swift */,
 				A100000000000000000000B4 /* OutputDeviceClassifierTests.swift */,
+				A100000000000000000000BC /* UsageLicenseGateTests.swift */,
 			);
 			path = SoundPaneTests;
 			sourceTree = "<group>";
@@ -402,6 +421,8 @@
 				A10000000000000000000096 /* MenuBarController.swift in Sources */,
 				A10000000000000000000099 /* SoundPanePreferences.swift in Sources */,
 				A1000000000000000000009C /* SettingsWindowController.swift in Sources */,
+				A100000000000000000000B5 /* UsageLicenseGate.swift in Sources */,
+				A100000000000000000000B8 /* UsageLicenseAgreement.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -435,6 +456,8 @@
 				A10000000000000000000097 /* MenuBarController.swift in Sources */,
 				A1000000000000000000009B /* SoundPanePreferences.swift in Sources */,
 				A1000000000000000000009E /* SettingsWindowController.swift in Sources */,
+				A100000000000000000000B7 /* UsageLicenseGate.swift in Sources */,
+				A100000000000000000000BA /* UsageLicenseAgreement.swift in Sources */,
 				A10000000000000000000028 /* ProcessIdentityTests.swift in Sources */,
 				A1000000000000000000002A /* RouteResolverTests.swift in Sources */,
 				A1000000000000000000002C /* AudioSessionModelTests.swift in Sources */,
@@ -444,6 +467,7 @@
 				A100000000000000000000A3 /* BluetoothListeningModeTests.swift in Sources */,
 				A100000000000000000000B3 /* OutputDeviceClassifierTests.swift in Sources */,
 				A1000000000000000000007C /* InstalledAudioAppCatalogTests.swift in Sources */,
+				A100000000000000000000BB /* UsageLicenseGateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

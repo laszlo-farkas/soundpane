@@ -10,6 +10,10 @@ The **SoundPane Sandboxed** scheme still builds. It uses `SoundPane/SoundPane-Sa
 
 `com.apple.security.device.audio-input` is only on the sandboxed scheme. The default app does not need it: system-audio capture is the separate `NSAudioCaptureUsageDescription` prompt, not microphone access. Darko Tasevski ran a sandboxed tap with that usage string and no extra entitlement (https://darkotasevski.dev/writing/capturing-macos-system-audio-with-a-core-audio-process-tap/). Keeping the key off the default build avoids a microphone prompt for a feature that does not use the microphone. The sandboxed scheme keeps the key because the only probe that demonstrated a sandboxed tap included it.
 
+### Per-app boost requires a one-time hearing-safety acceptance
+
+Pinned apps can be boosted above 100% (up to 200%). Users must accept a **Terms of Use and Hearing Safety** dialog once (`UsageLicenseGate`); declining quits the app. Volume above 100% is rejected in the model until accepted. The text is viewable again from Settings.
+
 ### The panel is an `NSStatusItem` popover
 
 `NSStatusItem` + `NSPopover` gives left-click toggle, right-click Quit/Settings, and click-outside dismiss without fighting `MenuBarExtra` context menus. The popover hides its anchor arrow (`shouldHideAnchor`) because menu-bar icons reorder and the triangle misaligns. After show, the panel is re-shown a few times on short delays so height settles once SwiftUI finishes its first layout; clamping only pulls the window in when it would leave the visible frame. Chrome uses a single `.menu` vibrancy layer—no stacked SwiftUI backdrop on top of the system popover glass. Volume sliders show a live percent label (`0%`…`200%` on apps).

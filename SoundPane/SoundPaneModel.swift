@@ -84,6 +84,7 @@ final class SoundPaneModel: ObservableObject {
     }
 
     func setVolume(bundleID: String, volume: Double) {
+        guard UsageLicenseGate.isAccepted || volume <= 1.0 else { return }
         session.setVolume(bundleID: bundleID, volume: volume)
         forceEngineSync = true
         publish()

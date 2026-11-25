@@ -16,6 +16,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     private var window: NSWindow?
 
+    var isVisible: Bool {
+        window?.isVisible == true
+    }
+
     func present() {
         guard let model = AppModelHolder.model else { return }
 
