@@ -16,6 +16,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private var globalMouseDownMonitor: Any?
     private var localMouseDownMonitor: Any?
     private var resignActiveObserver: NSObjectProtocol?
+    private var closePopoverObserver: NSObjectProtocol?
 
     init(model: SoundpaneModel) {
         self.model = model
@@ -35,9 +36,21 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
                 self?.closePanelIfShown()
             }
         }
+        closePopoverObserver = NotificationCenter.default.addObserver(
+            forName: .soundpaneCloseMenuPopover,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.closePanelIfShown()
+            }
+        }
     }
 
     deinit {
+        if let closePopoverObserver {
+            NotificationCenter.default.removeObserver(closePopoverObserver)
+        }
         if let resignActiveObserver {
             NotificationCenter.default.removeObserver(resignActiveObserver)
         }

@@ -70,8 +70,12 @@ final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
             forName: NSWindow.willCloseNotification,
             object: nil,
             queue: .main
-        ) { _ in
-            AppWindowPresentation.restoreAccessoryIfIdle()
+        ) { notification in
+            guard let window = notification.object as? NSWindow else { return }
+            guard AppWindows.isSettingsWindow(window) || window.title == "Soundpane" else { return }
+            DispatchQueue.main.async {
+                AppWindowPresentation.restoreAccessoryIfIdle()
+            }
         }
     }
 

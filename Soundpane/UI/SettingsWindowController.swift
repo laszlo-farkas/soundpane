@@ -46,6 +46,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     window.title = "Soundpane Settings"
     window.contentViewController = hosting
     window.isReleasedWhenClosed = false
+    window.hidesOnDeactivate = false
     window.delegate = self
     self.window = window
 
