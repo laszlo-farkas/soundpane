@@ -9,7 +9,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     /// `NSPopover` keeps empty space for a hidden arrow — nudge the window up by this much.
     private static let hiddenPopoverArrowPadding: CGFloat = 11
 
-    private let model: SoundPaneModel
+    private let model: SoundpaneModel
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private let contextMenu: NSMenu
@@ -17,7 +17,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private var localMouseDownMonitor: Any?
     private var resignActiveObserver: NSObjectProtocol?
 
-    init(model: SoundPaneModel) {
+    init(model: SoundpaneModel) {
         self.model = model
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         popover = NSPopover()
@@ -302,7 +302,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             UsageLicenseWindowController.shared.presentRequired()
             return
         }
-        SoundPanePreferences.open()
+        SoundpanePreferences.open()
     }
 
     @objc private func openBuyCoffee() {

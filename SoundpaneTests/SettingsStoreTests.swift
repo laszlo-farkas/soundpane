@@ -51,7 +51,7 @@ final class SettingsStoreTests: XCTestCase {
     }
 
     func testUserDefaultsRoundTrip() {
-        let suite = "SoundPaneTests.\(UUID().uuidString)"
+        let suite = "SoundpaneTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = SettingsStore(storage: UserDefaultsStore(defaults: defaults))

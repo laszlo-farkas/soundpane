@@ -8,7 +8,7 @@ enum AudioCapturePermission {
     static let grantedNotification = Notification.Name("com.laszlo-farkas.soundpane.audioCaptureGranted")
 
     private static let grantedKey = "com.laszlo-farkas.soundpane.audioCaptureGranted"
-    private static let logger = Logger(subsystem: SoundPaneIdentity.bundleID, category: "permission")
+    private static let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "permission")
 
     /// Show the system prompt as soon as the app starts, and on later launches until capture works.
     static func requestOnLaunchIfNeeded() {

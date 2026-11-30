@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/laszlo-farkas/soundpane/main/SoundPane/Assets.xcassets/AppIcon.appiconset/icon_128x128.png" width="96" height="96" alt="Soundpane" />
+<img src="https://raw.githubusercontent.com/laszlo-farkas/soundpane/main/Soundpane/Assets.xcassets/AppIcon.appiconset/icon_128x128.png" width="96" height="96" alt="Soundpane" />
 
 # Soundpane
 
@@ -72,7 +72,7 @@ On macOS 26 and later the panel uses the system **glass** surface; on earlier re
 
 ## Develop
 
-Open `SoundPane.xcodeproj` and run the **SoundPane** scheme.
+Open `Soundpane.xcodeproj` and run the **Soundpane** scheme.
 
 To run the latest **App Store-shaped** sandbox build from the terminal (stops any running copy, rebuilds, relaunches):
 
@@ -80,7 +80,7 @@ To run the latest **App Store-shaped** sandbox build from the terminal (stops an
 ./scripts/run-latest.sh
 ```
 
-That uses the **SoundPane-Sandboxed** scheme and **Debug-Sandboxed**. Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` (for example `Release-Sandboxed`).
+That uses the **Soundpane-Sandboxed** scheme and **Debug-Sandboxed**. Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` (for example `Release-Sandboxed`).
 
 A **Developer ID-signed** zip for another Mac (Release-Sandboxed). Signing credentials are **environment variables only** (local `.env` or GitHub Actions secrets); see [`docs/RELEASING.md`](docs/RELEASING.md):
 
@@ -94,10 +94,10 @@ Output: `dist/Soundpane-<version>-Release-Sandboxed.zip`.
 In Debug builds the panel footer shows **Debug** and the time the binary was last built so you can confirm you are not looking at an old process.
 
 ```bash
-xcodebuild -project SoundPane.xcodeproj -scheme SoundPane -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO
+xcodebuild -project Soundpane.xcodeproj -scheme Soundpane -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO
 ```
 
-The **SoundPane** scheme is the one to run. It is not sandboxed. **SoundPane Sandboxed** is the same app with the App Sandbox and the audio-input entitlement, for a Mac App Store-shaped build. CI builds that scheme as well as testing Soundpane. The choice is explained in `DECISIONS.md`.
+The **Soundpane** scheme is the one to run. It is not sandboxed. **Soundpane Sandboxed** is the same app with the App Sandbox and the audio-input entitlement, for a Mac App Store-shaped build. CI builds that scheme as well as testing Soundpane. The choice is explained in `DECISIONS.md`.
 
 Logs from the audio engine use the subsystem `com.laszlo-farkas.soundpane` in Console.
 
@@ -105,7 +105,7 @@ Logs from the audio engine use the subsystem `com.laszlo-farkas.soundpane` in Co
 
 This was not run on a Mac with audio hardware. CI compiles the app and runs the unit tests only.
 
-Run the **SoundPane** scheme on macOS 14.2 or later, signed as you ship it. Confirm the menu-bar speaker, no Dock icon, and no microphone prompt. Use two sources (Music or Spotify, and a Zoom or Teams call) plus a Chrome or Safari video. Repeat the routing cases on built-in speakers and on a duplex headset (AirPods or a USB headset with a mic).
+Run the **Soundpane** scheme on macOS 14.2 or later, signed as you ship it. Confirm the menu-bar speaker, no Dock icon, and no microphone prompt. Use two sources (Music or Spotify, and a Zoom or Teams call) plus a Chrome or Safari video. Repeat the routing cases on built-in speakers and on a duplex headset (AirPods or a USB headset with a mic).
 
 1. At 100%, unmuted, system output: one source only, no second copy, and the other source is unchanged. System volume is never moved.
 2. Music at 40% on speakers, call at 100% on the headset. Each is only on its own device. Drag the slider; it should ramp, not click, and the menu should stay responsive.

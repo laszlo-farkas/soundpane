@@ -6,7 +6,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000002 /* SoundPaneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* SoundPaneApp.swift */; };
+		A10000000000000000000002 /* SoundpaneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* SoundpaneApp.swift */; };
 		A10000000000000000000004 /* AudioTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* AudioTypes.swift */; };
 		A10000000000000000000007 /* ProcessIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* ProcessIdentity.swift */; };
 		A1000000000000000000000A /* RouteResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* RouteResolver.swift */; };
@@ -17,7 +17,7 @@
 		A10000000000000000000019 /* CoreAudioProperty.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* CoreAudioProperty.swift */; };
 		A1000000000000000000001C /* CoreAudioSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001B /* CoreAudioSystem.swift */; };
 		A1000000000000000000001F /* CoreAudioRoutingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001E /* CoreAudioRoutingEngine.swift */; };
-		A10000000000000000000022 /* SoundPaneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* SoundPaneModel.swift */; };
+		A10000000000000000000022 /* SoundpaneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* SoundpaneModel.swift */; };
 		A10000000000000000000025 /* MenuBarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000024 /* MenuBarPanel.swift */; };
 		A10000000000000000000005 /* AudioTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* AudioTypes.swift */; };
 		A10000000000000000000008 /* ProcessIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* ProcessIdentity.swift */; };
@@ -29,14 +29,14 @@
 		A1000000000000000000001A /* CoreAudioProperty.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* CoreAudioProperty.swift */; };
 		A1000000000000000000001D /* CoreAudioSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001B /* CoreAudioSystem.swift */; };
 		A10000000000000000000020 /* CoreAudioRoutingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001E /* CoreAudioRoutingEngine.swift */; };
-		A10000000000000000000023 /* SoundPaneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* SoundPaneModel.swift */; };
+		A10000000000000000000023 /* SoundpaneModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* SoundpaneModel.swift */; };
 		A10000000000000000000026 /* MenuBarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000024 /* MenuBarPanel.swift */; };
 		A10000000000000000000028 /* ProcessIdentityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000027 /* ProcessIdentityTests.swift */; };
 		A1000000000000000000002A /* RouteResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* RouteResolverTests.swift */; };
 		A1000000000000000000002C /* AudioSessionModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002B /* AudioSessionModelTests.swift */; };
 		A1000000000000000000002E /* SettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002D /* SettingsStoreTests.swift */; };
 		A10000000000000000000030 /* SampleRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002F /* SampleRendererTests.swift */; };
-		A10000000000000000000032 /* SoundPaneModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000031 /* SoundPaneModelTests.swift */; };
+		A10000000000000000000032 /* SoundpaneModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000031 /* SoundpaneModelTests.swift */; };
 		A10000000000000000000037 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000036 /* AppKit.framework */; };
 		A1000000000000000000003A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000039 /* SwiftUI.framework */; };
 		A1000000000000000000003D /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003C /* CoreAudio.framework */; };
@@ -46,8 +46,8 @@
 		A1000000000000000000003E /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003C /* CoreAudio.framework */; };
 		A10000000000000000000041 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003F /* AudioToolbox.framework */; };
 		A10000000000000000000043 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000042 /* XCTest.framework */; };
-		A10000000000000000000073 /* SoundPaneRender.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* SoundPaneRender.c */; };
-		A10000000000000000000074 /* SoundPaneRender.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* SoundPaneRender.c */; };
+		A10000000000000000000073 /* SoundpaneRender.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* SoundpaneRender.c */; };
+		A10000000000000000000074 /* SoundpaneRender.c in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* SoundpaneRender.c */; };
 		A10000000000000000000076 /* InstalledAudioAppCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000075 /* InstalledAudioAppCatalog.swift */; };
 		A10000000000000000000077 /* InstalledAudioAppCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000075 /* InstalledAudioAppCatalog.swift */; };
 		A10000000000000000000079 /* BuildInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000078 /* BuildInfo.swift */; };
@@ -89,8 +89,8 @@
 		A10000000000000000000094 /* SettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000092 /* SettingsPanel.swift */; };
 		A10000000000000000000096 /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000095 /* MenuBarController.swift */; };
 		A10000000000000000000097 /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000095 /* MenuBarController.swift */; };
-		A10000000000000000000099 /* SoundPanePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* SoundPanePreferences.swift */; };
-		A1000000000000000000009B /* SoundPanePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* SoundPanePreferences.swift */; };
+		A10000000000000000000099 /* SoundpanePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* SoundpanePreferences.swift */; };
+		A1000000000000000000009B /* SoundpanePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* SoundpanePreferences.swift */; };
 		A1000000000000000000009C /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
 		A1000000000000000000009E /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009D /* SettingsWindowController.swift */; };
 		A100000000000000000000B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B2 /* Assets.xcassets */; };
@@ -102,7 +102,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000001 /* SoundPaneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPaneApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000001 /* SoundpaneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundpaneApp.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* AudioTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioTypes.swift; sourceTree = "<group>"; };
 		A10000000000000000000006 /* ProcessIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessIdentity.swift; sourceTree = "<group>"; };
 		A10000000000000000000009 /* RouteResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteResolver.swift; sourceTree = "<group>"; };
@@ -113,7 +113,7 @@
 		A10000000000000000000018 /* CoreAudioProperty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreAudioProperty.swift; sourceTree = "<group>"; };
 		A1000000000000000000001B /* CoreAudioSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreAudioSystem.swift; sourceTree = "<group>"; };
 		A1000000000000000000001E /* CoreAudioRoutingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreAudioRoutingEngine.swift; sourceTree = "<group>"; };
-		A10000000000000000000021 /* SoundPaneModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPaneModel.swift; sourceTree = "<group>"; };
+		A10000000000000000000021 /* SoundpaneModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundpaneModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000024 /* MenuBarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanel.swift; sourceTree = "<group>"; };
 		A1000000000000000000007D /* ControlCenterChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlCenterChrome.swift; sourceTree = "<group>"; };
 		A10000000000000000000080 /* AddAppSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAppSheet.swift; sourceTree = "<group>"; };
@@ -143,23 +143,23 @@
 		A1000000000000000000002B /* AudioSessionModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionModelTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000002D /* SettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStoreTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000002F /* SampleRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleRendererTests.swift; sourceTree = "<group>"; };
-		A10000000000000000000031 /* SoundPaneModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPaneModelTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000031 /* SoundpaneModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundpaneModelTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000007B /* InstalledAudioAppCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledAudioAppCatalogTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000033 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A10000000000000000000034 /* SoundPane.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SoundPane.entitlements; sourceTree = "<group>"; };
-		A10000000000000000000035 /* SoundPane-Sandboxed.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "SoundPane-Sandboxed.entitlements"; sourceTree = "<group>"; };
+		A10000000000000000000034 /* Soundpane.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Soundpane.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000035 /* Soundpane-Sandboxed.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Soundpane-Sandboxed.entitlements"; sourceTree = "<group>"; };
 		A10000000000000000000036 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = "System/Library/Frameworks/AppKit.framework"; sourceTree = SDKROOT; };
 		A10000000000000000000039 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = "System/Library/Frameworks/SwiftUI.framework"; sourceTree = SDKROOT; };
 		A1000000000000000000003C /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = "System/Library/Frameworks/CoreAudio.framework"; sourceTree = SDKROOT; };
 		A1000000000000000000003F /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = "System/Library/Frameworks/AudioToolbox.framework"; sourceTree = SDKROOT; };
 		A10000000000000000000042 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = "Platforms/MacOSX.platform/Developer/Library/Frameworks/XCTest.framework"; sourceTree = DEVELOPER_DIR; };
 		A10000000000000000000044 /* Soundpane.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Soundpane.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000045 /* SoundPaneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SoundPaneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000070 /* SoundPaneRender.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SoundPaneRender.h; sourceTree = "<group>"; };
-		A10000000000000000000071 /* SoundPaneRender.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SoundPaneRender.c; sourceTree = "<group>"; };
+		A10000000000000000000045 /* SoundpaneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SoundpaneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000070 /* SoundpaneRender.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SoundpaneRender.h; sourceTree = "<group>"; };
+		A10000000000000000000071 /* SoundpaneRender.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SoundpaneRender.c; sourceTree = "<group>"; };
 		A10000000000000000000075 /* InstalledAudioAppCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledAudioAppCatalog.swift; sourceTree = "<group>"; };
 		A10000000000000000000078 /* BuildInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildInfo.swift; sourceTree = "<group>"; };
-		A10000000000000000000072 /* SoundPane-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SoundPane-Bridging-Header.h"; sourceTree = "<group>"; };
+		A10000000000000000000072 /* Soundpane-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Soundpane-Bridging-Header.h"; sourceTree = "<group>"; };
 		A100000000000000000000B2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -218,8 +218,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000012 /* AudioRouting.swift */,
-				A10000000000000000000070 /* SoundPaneRender.h */,
-				A10000000000000000000071 /* SoundPaneRender.c */,
+				A10000000000000000000070 /* SoundpaneRender.h */,
+				A10000000000000000000071 /* SoundpaneRender.c */,
 				A10000000000000000000015 /* SampleRenderer.swift */,
 				A10000000000000000000018 /* CoreAudioProperty.swift */,
 				A1000000000000000000001B /* CoreAudioSystem.swift */,
@@ -249,7 +249,7 @@
 				A100000000000000000000A5 /* OutputDevicesCard.swift */,
 				A10000000000000000000092 /* SettingsPanel.swift */,
 				A10000000000000000000095 /* MenuBarController.swift */,
-				A1000000000000000000009A /* SoundPanePreferences.swift */,
+				A1000000000000000000009A /* SoundpanePreferences.swift */,
 				A1000000000000000000009D /* SettingsWindowController.swift */,
 				A100000000000000000000F4 /* AppWindowPresentation.swift */,
 				A100000000000000000000B9 /* UsageLicenseAgreement.swift */,
@@ -257,7 +257,7 @@
 			path = UI;
 			sourceTree = "<group>";
 		};
-		A1000000000000000000009A /* SoundPanePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPanePreferences.swift; sourceTree = "<group>"; };
+		A1000000000000000000009A /* SoundpanePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundpanePreferences.swift; sourceTree = "<group>"; };
 		A1000000000000000000009D /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		A10000000000000000000098 /* System */ = {
 			isa = PBXGroup;
@@ -297,13 +297,13 @@
 		A1000000000000000000004A /* Soundpane */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000001 /* SoundPaneApp.swift */,
-				A10000000000000000000072 /* SoundPane-Bridging-Header.h */,
-				A10000000000000000000021 /* SoundPaneModel.swift */,
+				A10000000000000000000001 /* SoundpaneApp.swift */,
+				A10000000000000000000072 /* Soundpane-Bridging-Header.h */,
+				A10000000000000000000021 /* SoundpaneModel.swift */,
 				A10000000000000000000033 /* Info.plist */,
 				A100000000000000000000B2 /* Assets.xcassets */,
-				A10000000000000000000034 /* SoundPane.entitlements */,
-				A10000000000000000000035 /* SoundPane-Sandboxed.entitlements */,
+				A10000000000000000000034 /* Soundpane.entitlements */,
+				A10000000000000000000035 /* Soundpane-Sandboxed.entitlements */,
 				A1000000000000000000004B /* Model */,
 				A1000000000000000000004C /* Audio */,
 				A1000000000000000000004D /* Persistence */,
@@ -316,7 +316,7 @@
 			path = Soundpane;
 			sourceTree = "<group>";
 		};
-		A1000000000000000000004F /* SoundPaneTests */ = {
+		A1000000000000000000004F /* SoundpaneTests */ = {
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000027 /* ProcessIdentityTests.swift */,
@@ -324,7 +324,7 @@
 				A1000000000000000000002B /* AudioSessionModelTests.swift */,
 				A1000000000000000000002D /* SettingsStoreTests.swift */,
 				A1000000000000000000002F /* SampleRendererTests.swift */,
-				A10000000000000000000031 /* SoundPaneModelTests.swift */,
+				A10000000000000000000031 /* SoundpaneModelTests.swift */,
 				A1000000000000000000007B /* InstalledAudioAppCatalogTests.swift */,
 				A100000000000000000000A1 /* BluetoothListeningModeTests.swift */,
 				A100000000000000000000C3 /* OutputVolumeRecallTests.swift */,
@@ -332,7 +332,7 @@
 				A100000000000000000000BC /* UsageLicenseGateTests.swift */,
 				A100000000000000000000E2 /* VersionCompareTests.swift */,
 			);
-			path = SoundPaneTests;
+			path = SoundpaneTests;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000051 /* Frameworks */ = {
@@ -351,7 +351,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000044 /* Soundpane.app */,
-				A10000000000000000000045 /* SoundPaneTests.xctest */,
+				A10000000000000000000045 /* SoundpaneTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -360,7 +360,7 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000004A /* Soundpane */,
-				A1000000000000000000004F /* SoundPaneTests */,
+				A1000000000000000000004F /* SoundpaneTests */,
 				A10000000000000000000051 /* Frameworks */,
 				A10000000000000000000050 /* Products */,
 			);
@@ -387,9 +387,9 @@
 			productReference = A10000000000000000000044 /* Soundpane.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A10000000000000000000047 /* SoundPaneTests */ = {
+		A10000000000000000000047 /* SoundpaneTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000058 /* Build configuration list for PBXNativeTarget "SoundPaneTests" */;
+			buildConfigurationList = A10000000000000000000058 /* Build configuration list for PBXNativeTarget "SoundpaneTests" */;
 			buildPhases = (
 				A10000000000000000000054 /* Sources */,
 				A10000000000000000000055 /* Frameworks */,
@@ -398,9 +398,9 @@
 			);
 			dependencies = (
 			);
-			name = SoundPaneTests;
-			productName = SoundPaneTests;
-			productReference = A10000000000000000000045 /* SoundPaneTests.xctest */;
+			name = SoundpaneTests;
+			productName = SoundpaneTests;
+			productReference = A10000000000000000000045 /* SoundpaneTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -434,7 +434,7 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000046 /* Soundpane */,
-				A10000000000000000000047 /* SoundPaneTests */,
+				A10000000000000000000047 /* SoundpaneTests */,
 			);
 		};
 /* End PBXProject section */
@@ -444,7 +444,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000002 /* SoundPaneApp.swift in Sources */,
+				A10000000000000000000002 /* SoundpaneApp.swift in Sources */,
 				A10000000000000000000004 /* AudioTypes.swift in Sources */,
 				A10000000000000000000007 /* ProcessIdentity.swift in Sources */,
 				A1000000000000000000000A /* RouteResolver.swift in Sources */,
@@ -457,8 +457,8 @@
 				A10000000000000000000019 /* CoreAudioProperty.swift in Sources */,
 				A1000000000000000000001C /* CoreAudioSystem.swift in Sources */,
 				A1000000000000000000001F /* CoreAudioRoutingEngine.swift in Sources */,
-				A10000000000000000000073 /* SoundPaneRender.c in Sources */,
-				A10000000000000000000022 /* SoundPaneModel.swift in Sources */,
+				A10000000000000000000073 /* SoundpaneRender.c in Sources */,
+				A10000000000000000000022 /* SoundpaneModel.swift in Sources */,
 				A10000000000000000000025 /* MenuBarPanel.swift in Sources */,
 				A1000000000000000000007E /* ControlCenterChrome.swift in Sources */,
 				A10000000000000000000081 /* AddAppSheet.swift in Sources */,
@@ -471,7 +471,7 @@
 				A100000000000000000000F7 /* ApplicationsFolderInstall.swift in Sources */,
 				A10000000000000000000093 /* SettingsPanel.swift in Sources */,
 				A10000000000000000000096 /* MenuBarController.swift in Sources */,
-				A10000000000000000000099 /* SoundPanePreferences.swift in Sources */,
+				A10000000000000000000099 /* SoundpanePreferences.swift in Sources */,
 				A1000000000000000000009C /* SettingsWindowController.swift in Sources */,
 				A100000000000000000000F3 /* AppWindowPresentation.swift in Sources */,
 				A100000000000000000000B5 /* UsageLicenseGate.swift in Sources */,
@@ -499,8 +499,8 @@
 				A1000000000000000000001A /* CoreAudioProperty.swift in Sources */,
 				A1000000000000000000001D /* CoreAudioSystem.swift in Sources */,
 				A10000000000000000000020 /* CoreAudioRoutingEngine.swift in Sources */,
-				A10000000000000000000074 /* SoundPaneRender.c in Sources */,
-				A10000000000000000000023 /* SoundPaneModel.swift in Sources */,
+				A10000000000000000000074 /* SoundpaneRender.c in Sources */,
+				A10000000000000000000023 /* SoundpaneModel.swift in Sources */,
 				A10000000000000000000026 /* MenuBarPanel.swift in Sources */,
 				A1000000000000000000007F /* ControlCenterChrome.swift in Sources */,
 				A10000000000000000000082 /* AddAppSheet.swift in Sources */,
@@ -513,7 +513,7 @@
 				A100000000000000000000F8 /* ApplicationsFolderInstall.swift in Sources */,
 				A10000000000000000000094 /* SettingsPanel.swift in Sources */,
 				A10000000000000000000097 /* MenuBarController.swift in Sources */,
-				A1000000000000000000009B /* SoundPanePreferences.swift in Sources */,
+				A1000000000000000000009B /* SoundpanePreferences.swift in Sources */,
 				A1000000000000000000009E /* SettingsWindowController.swift in Sources */,
 				A100000000000000000000F5 /* AppWindowPresentation.swift in Sources */,
 				A100000000000000000000B7 /* UsageLicenseGate.swift in Sources */,
@@ -527,7 +527,7 @@
 				A1000000000000000000002C /* AudioSessionModelTests.swift in Sources */,
 				A1000000000000000000002E /* SettingsStoreTests.swift in Sources */,
 				A10000000000000000000030 /* SampleRendererTests.swift in Sources */,
-				A10000000000000000000032 /* SoundPaneModelTests.swift in Sources */,
+				A10000000000000000000032 /* SoundpaneModelTests.swift in Sources */,
 				A100000000000000000000A3 /* BluetoothListeningModeTests.swift in Sources */,
 				A100000000000000000000C4 /* OutputVolumeRecallTests.swift in Sources */,
 				A100000000000000000000B3 /* OutputDeviceClassifierTests.swift in Sources */,
@@ -550,7 +550,7 @@
 				ENABLE_NS_ASSERTIONS = "YES";
 				ENABLE_STRICT_OBJC_MSGSEND = "YES";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
-				SWIFT_OBJC_BRIDGING_HEADER = "SoundPane/SoundPane-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "Soundpane/Soundpane-Bridging-Header.h";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
@@ -566,7 +566,7 @@
 		A1000000000000000000005D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "SoundPane/SoundPane.entitlements";
+				CODE_SIGN_ENTITLEMENTS = "Soundpane/Soundpane.entitlements";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = "YES";
@@ -576,10 +576,10 @@
 				ENABLE_PREVIEWS = "NO";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
-				INFOPLIST_FILE = "SoundPane/Info.plist";
+				INFOPLIST_FILE = "Soundpane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
@@ -603,9 +603,9 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
-				PRODUCT_NAME = SoundPaneTests;
+				PRODUCT_NAME = SoundpaneTests;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "NO";
 				SWIFT_VERSION = 5.0;
@@ -628,7 +628,7 @@
 				ENABLE_NS_ASSERTIONS = "NO";
 				ENABLE_STRICT_OBJC_MSGSEND = "YES";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
-				SWIFT_OBJC_BRIDGING_HEADER = "SoundPane/SoundPane-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "Soundpane/Soundpane-Bridging-Header.h";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -640,7 +640,7 @@
 		A1000000000000000000005E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "SoundPane/SoundPane.entitlements";
+				CODE_SIGN_ENTITLEMENTS = "Soundpane/Soundpane.entitlements";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = "YES";
@@ -650,10 +650,10 @@
 				ENABLE_PREVIEWS = "NO";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
-				INFOPLIST_FILE = "SoundPane/Info.plist";
+				INFOPLIST_FILE = "Soundpane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
@@ -675,9 +675,9 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
-				PRODUCT_NAME = SoundPaneTests;
+				PRODUCT_NAME = SoundpaneTests;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "NO";
 				SWIFT_VERSION = 5.0;
@@ -697,7 +697,7 @@
 				ENABLE_NS_ASSERTIONS = "YES";
 				ENABLE_STRICT_OBJC_MSGSEND = "YES";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
-				SWIFT_OBJC_BRIDGING_HEADER = "SoundPane/SoundPane-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "Soundpane/Soundpane-Bridging-Header.h";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
@@ -713,7 +713,7 @@
 		A1000000000000000000005F /* Debug-Sandboxed */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "SoundPane/SoundPane-Sandboxed.entitlements";
+				CODE_SIGN_ENTITLEMENTS = "Soundpane/Soundpane-Sandboxed.entitlements";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = "YES";
@@ -723,10 +723,10 @@
 				ENABLE_PREVIEWS = "NO";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
-				INFOPLIST_FILE = "SoundPane/Info.plist";
+				INFOPLIST_FILE = "Soundpane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
@@ -750,9 +750,9 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
-				PRODUCT_NAME = SoundPaneTests;
+				PRODUCT_NAME = SoundpaneTests;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "NO";
 				SWIFT_VERSION = 5.0;
@@ -775,7 +775,7 @@
 				ENABLE_NS_ASSERTIONS = "NO";
 				ENABLE_STRICT_OBJC_MSGSEND = "YES";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
-				SWIFT_OBJC_BRIDGING_HEADER = "SoundPane/SoundPane-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "Soundpane/Soundpane-Bridging-Header.h";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -787,7 +787,7 @@
 		A10000000000000000000060 /* Release-Sandboxed */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "SoundPane/SoundPane-Sandboxed.entitlements";
+				CODE_SIGN_ENTITLEMENTS = "Soundpane/Soundpane-Sandboxed.entitlements";
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
@@ -799,10 +799,10 @@
 				ENABLE_PREVIEWS = "NO";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = "NO";
-				INFOPLIST_FILE = "SoundPane/Info.plist";
+				INFOPLIST_FILE = "Soundpane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
@@ -824,9 +824,9 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
-				PRODUCT_NAME = SoundPaneTests;
+				PRODUCT_NAME = SoundpaneTests;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "NO";
 				SWIFT_VERSION = 5.0;
@@ -861,7 +861,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		A10000000000000000000058 /* Build configuration list for PBXNativeTarget "SoundPaneTests" */ = {
+		A10000000000000000000058 /* Build configuration list for PBXNativeTarget "SoundpaneTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000061 /* Debug */,

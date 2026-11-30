@@ -1,13 +1,13 @@
-#include "SoundPaneRender.h"
+#include "SoundpaneRender.h"
 
 #include <math.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct SoundPaneRenderState SoundPaneRenderState;
+typedef struct SoundpaneRenderState SoundpaneRenderState;
 
-struct SoundPaneRenderState {
+struct SoundpaneRenderState {
     _Atomic uint32_t targetGainBits;
     _Atomic uint32_t meterLevelBits;
     _Atomic uint32_t outputScalarBits;
@@ -38,16 +38,16 @@ static float clamp_gain(float gain) {
     return gain;
 }
 
-static SoundPaneRenderState *typed_state(void *state) {
+static SoundpaneRenderState *typed_state(void *state) {
     return state;
 }
 
-static const SoundPaneRenderState *typed_state_const(const void *state) {
+static const SoundpaneRenderState *typed_state_const(const void *state) {
     return state;
 }
 
 void *soundpane_render_state_create(float target, float smoothed, float coefficient) {
-    SoundPaneRenderState *state = calloc(1, sizeof(SoundPaneRenderState));
+    SoundpaneRenderState *state = calloc(1, sizeof(SoundpaneRenderState));
     if (state == NULL) {
         return NULL;
     }
@@ -63,7 +63,7 @@ void soundpane_render_state_destroy(void *state) {
 }
 
 void soundpane_render_state_set_gain(void *state, float gain) {
-    SoundPaneRenderState *typed = typed_state(state);
+    SoundpaneRenderState *typed = typed_state(state);
     if (typed == NULL) {
         return;
     }
@@ -71,7 +71,7 @@ void soundpane_render_state_set_gain(void *state, float gain) {
 }
 
 void soundpane_render_state_set_output_scalar(void *state, float scalar) {
-    SoundPaneRenderState *typed = typed_state(state);
+    SoundpaneRenderState *typed = typed_state(state);
     if (typed == NULL) {
         return;
     }
@@ -86,7 +86,7 @@ void soundpane_render_state_set_output_scalar(void *state, float scalar) {
 }
 
 void soundpane_render_state_set_coefficient(void *state, float coefficient) {
-    SoundPaneRenderState *typed = typed_state(state);
+    SoundpaneRenderState *typed = typed_state(state);
     if (typed == NULL) {
         return;
     }
@@ -94,7 +94,7 @@ void soundpane_render_state_set_coefficient(void *state, float coefficient) {
 }
 
 float soundpane_render_state_smoothed(const void *state) {
-    const SoundPaneRenderState *typed = typed_state_const(state);
+    const SoundpaneRenderState *typed = typed_state_const(state);
     if (typed == NULL) {
         return 0;
     }
@@ -102,7 +102,7 @@ float soundpane_render_state_smoothed(const void *state) {
 }
 
 float soundpane_render_state_meter_level(const void *state) {
-    const SoundPaneRenderState *typed = typed_state_const(state);
+    const SoundpaneRenderState *typed = typed_state_const(state);
     if (typed == NULL) {
         return 0;
     }
@@ -179,7 +179,7 @@ void soundpane_render(
     uint32_t tapChannelCount
 ) {
     clear_outputs(output);
-    SoundPaneRenderState *state = typed_state(statePointer);
+    SoundpaneRenderState *state = typed_state(statePointer);
     if (input == NULL || output == NULL || state == NULL) {
         return;
     }

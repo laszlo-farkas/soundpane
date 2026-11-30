@@ -2,9 +2,9 @@
 
 ### The default build is not sandboxed
 
-The **SoundPane** scheme signs with an empty entitlements file. Process taps are the whole product, and a sandboxed build that cannot create a tap would fail that with no recovery except a rebuild. Published reports disagree: EqualizerForMac's sandboxed probe saw render callbacks with the App Sandbox and `com.apple.security.device.audio-input` (https://github.com/IsaiahDupree/EqualizerForMac/commit/cc9bb0424a9d26c80054e55ff576077d8c6c8fee), while CoreAudioTapKit and Cachalot say taps are unavailable in the sandbox (https://github.com/CJStanfield/CoreAudioTapKit, https://cachalot.app/en/blog/record-system-audio-macos). Apple's own sample only requires `NSAudioCaptureUsageDescription` and macOS 14.2 (https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps). This environment cannot hear audio, so the default follows the path that does not depend on the disputed sandbox behavior.
+The **Soundpane** scheme signs with an empty entitlements file. Process taps are the whole product, and a sandboxed build that cannot create a tap would fail that with no recovery except a rebuild. Published reports disagree: EqualizerForMac's sandboxed probe saw render callbacks with the App Sandbox and `com.apple.security.device.audio-input` (https://github.com/IsaiahDupree/EqualizerForMac/commit/cc9bb0424a9d26c80054e55ff576077d8c6c8fee), while CoreAudioTapKit and Cachalot say taps are unavailable in the sandbox (https://github.com/CJStanfield/CoreAudioTapKit, https://cachalot.app/en/blog/record-system-audio-macos). Apple's own sample only requires `NSAudioCaptureUsageDescription` and macOS 14.2 (https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps). This environment cannot hear audio, so the default follows the path that does not depend on the disputed sandbox behavior.
 
-The **SoundPane Sandboxed** scheme still builds. It uses `SoundPane/SoundPane-Sandboxed.entitlements` (`app-sandbox` plus `device.audio-input`, the pair from the probe that succeeded). That is the Mac App Store-shaped build. It was not submitted, and App Review of system-audio capture is a separate risk from whether the API runs.
+The **Soundpane Sandboxed** scheme still builds. It uses `Soundpane/Soundpane-Sandboxed.entitlements` (`app-sandbox` plus `device.audio-input`, the pair from the probe that succeeded). That is the Mac App Store-shaped build. It was not submitted, and App Review of system-audio capture is a separate risk from whether the API runs.
 
 ### The default build does not request the microphone
 
@@ -72,7 +72,7 @@ UserDefaults, one JSON dictionary, keyed by bundle ID. Empty or corrupt document
 
 ### Gain on the audio thread
 
-The per-sample loop is C (`SoundPaneRender.c`). The Debug scheme is `-Onone`, and the HAL thread does not run that Swift loop. The callback loads the target gain once, as a relaxed atomic `UInt32` bit pattern, and advances a one-pole smoother (about 10 ms) that is written only on the audio thread. It does not allocate, lock, log, or hop to the main actor.
+The per-sample loop is C (`SoundpaneRender.c`). The Debug scheme is `-Onone`, and the HAL thread does not run that Swift loop. The callback loads the target gain once, as a relaxed atomic `UInt32` bit pattern, and advances a one-pole smoother (about 10 ms) that is written only on the audio thread. It does not allocate, lock, log, or hop to the main actor.
 
 Every output buffer is cleared with `memset` before the loop. Extra channels, and any tail past the tap, stay silent. A one-channel device averages the tap's first two channels.
 
@@ -80,7 +80,7 @@ An aggregate's input list is the hardware device's inputs first, then the tap. O
 
 ### Release uses the hardened runtime
 
-Release and Release-Sandboxed set `ENABLE_HARDENED_RUNTIME` to YES. Debug stays off so a debugger can attach. CI runs the SoundPane scheme's tests and also builds the SoundPane-Sandboxed scheme. The sandboxed scheme is not the default: see the sandbox decision above.
+Release and Release-Sandboxed set `ENABLE_HARDENED_RUNTIME` to YES. Debug stays off so a debugger can attach. CI runs the Soundpane scheme's tests and also builds the Soundpane-Sandboxed scheme. The sandboxed scheme is not the default: see the sandbox decision above.
 
 ### What 1.0 does not do
 

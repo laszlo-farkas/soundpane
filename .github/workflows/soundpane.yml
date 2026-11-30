@@ -15,8 +15,8 @@ jobs:
       - name: Build and test
         run: >
           xcodebuild
-          -project SoundPane.xcodeproj
-          -scheme SoundPane
+          -project Soundpane.xcodeproj
+          -scheme Soundpane
           -destination "platform=macOS"
           -quiet
           test
@@ -24,8 +24,8 @@ jobs:
       - name: Build sandboxed scheme
         run: >
           xcodebuild
-          -project SoundPane.xcodeproj
-          -scheme SoundPane-Sandboxed
+          -project Soundpane.xcodeproj
+          -scheme Soundpane-Sandboxed
           -destination "platform=macOS"
           -quiet
           build

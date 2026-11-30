@@ -6,6 +6,6 @@ alwaysApply: true
 
 After UI or app changes, relaunch with `./scripts/run-latest.sh` so the user can preview updates.
 
-Default build is **SoundPane-Sandboxed** with **Debug-Sandboxed** (Mac App Store-shaped sandbox). Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` if needed.
+Default build is **Soundpane-Sandboxed** with **Debug-Sandboxed** (Mac App Store-shaped sandbox). Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` if needed.
 
-Do not use the non-sandboxed **SoundPane** scheme for preview unless the user asks.
+Do not use the non-sandboxed **Soundpane** scheme for preview unless the user asks.

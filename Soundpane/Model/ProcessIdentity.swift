@@ -29,7 +29,7 @@ enum ProcessIdentity {
         ownPID: Int32 = Int32(ProcessInfo.processInfo.processIdentifier)
     ) -> Bool {
         if pid == ownPID { return false }
-        if bundleID == SoundPaneIdentity.bundleID { return false }
+        if bundleID == SoundpaneIdentity.bundleID { return false }
         if executableName == "coreaudiod" { return false }
         return true
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum SoundPaneIdentity {
+enum SoundpaneIdentity {
     static let bundleID = "com.laszlo-farkas.soundpane"
     /// Private aggregate devices created by the engine use this UID prefix so they never appear as routing targets.
     static let aggregateUIDPrefix = "com.laszlo-farkas.soundpane."

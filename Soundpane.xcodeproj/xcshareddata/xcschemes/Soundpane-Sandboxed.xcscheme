@@ -17,7 +17,7 @@
                BlueprintIdentifier = "A10000000000000000000046"
                BuildableName = "Soundpane.app"
                BlueprintName = "Soundpane"
-               ReferencedContainer = "container:SoundPane.xcodeproj">
+               ReferencedContainer = "container:Soundpane.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -29,15 +29,15 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000047"
-               BuildableName = "SoundPaneTests.xctest"
-               BlueprintName = "SoundPaneTests"
-               ReferencedContainer = "container:SoundPane.xcodeproj">
+               BuildableName = "SoundpaneTests.xctest"
+               BlueprintName = "SoundpaneTests"
+               ReferencedContainer = "container:Soundpane.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
-      buildConfiguration = "Debug"
+      buildConfiguration = "Debug-Sandboxed"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
@@ -47,15 +47,15 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000047"
-               BuildableName = "SoundPaneTests.xctest"
-               BlueprintName = "SoundPaneTests"
-               ReferencedContainer = "container:SoundPane.xcodeproj">
+               BuildableName = "SoundpaneTests.xctest"
+               BlueprintName = "SoundpaneTests"
+               ReferencedContainer = "container:Soundpane.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
-      buildConfiguration = "Debug"
+      buildConfiguration = "Debug-Sandboxed"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       launchStyle = "0"
@@ -71,12 +71,12 @@
             BlueprintIdentifier = "A10000000000000000000046"
             BuildableName = "Soundpane.app"
             BlueprintName = "Soundpane"
-            ReferencedContainer = "container:SoundPane.xcodeproj">
+            ReferencedContainer = "container:Soundpane.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
    <ProfileAction
-      buildConfiguration = "Release"
+      buildConfiguration = "Release-Sandboxed"
       shouldUseLaunchSchemeArgsEnv = "YES"
       savedToolIdentifier = ""
       useCustomWorkingDirectory = "NO"
@@ -88,15 +88,15 @@
             BlueprintIdentifier = "A10000000000000000000046"
             BuildableName = "Soundpane.app"
             BlueprintName = "Soundpane"
-            ReferencedContainer = "container:SoundPane.xcodeproj">
+            ReferencedContainer = "container:Soundpane.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction
-      buildConfiguration = "Debug">
+      buildConfiguration = "Debug-Sandboxed">
    </AnalyzeAction>
    <ArchiveAction
-      buildConfiguration = "Release"
+      buildConfiguration = "Release-Sandboxed"
       revealArchiveInOrganizer = "YES">
    </ArchiveAction>
 </Scheme>

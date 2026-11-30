@@ -6,7 +6,7 @@ import os
 /// One process tap per configured app: mute the original stream, apply gain, and play it on the chosen output.
 /// The tap is read through a private aggregate whose clock master is that output device. No virtual driver is installed.
 final class CoreAudioRoutingEngine: AudioRoutingEngine {
-    private let logger = Logger(subsystem: SoundPaneIdentity.bundleID, category: "engine")
+    private let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "engine")
     private var live: [String: LiveRoute] = [:]
     private var pendingStops: [String: DispatchWorkItem] = [:]
     private(set) var statusMessage: String?
@@ -253,7 +253,7 @@ private final class LiveRoute {
         tapID = createdTap
 
         let tapUID = CoreAudioProperty.string(createdTap, kAudioTapPropertyUID) ?? description.uuid.uuidString
-        let aggregateUID = SoundPaneIdentity.aggregateUIDPrefix + UUID().uuidString
+        let aggregateUID = SoundpaneIdentity.aggregateUIDPrefix + UUID().uuidString
         let aggregate: [String: Any] = [
             kAudioAggregateDeviceNameKey as String: "Soundpane",
             kAudioAggregateDeviceUIDKey as String: aggregateUID,

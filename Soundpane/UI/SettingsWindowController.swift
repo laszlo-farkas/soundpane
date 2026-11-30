@@ -3,13 +3,13 @@ import SwiftUI
 
 @MainActor
 enum AppModelHolder {
-  private(set) static var model: SoundPaneModel?
+  private(set) static var model: SoundpaneModel?
 
-  static func install(_ model: SoundPaneModel) {
+  static func install(_ model: SoundpaneModel) {
     self.model = model
   }
 
-  static func resolvedModel() -> SoundPaneModel? {
+  static func resolvedModel() -> SoundpaneModel? {
     model
   }
 }

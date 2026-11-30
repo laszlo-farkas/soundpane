@@ -13,7 +13,7 @@ if [[ -f "$ROOT/.env" ]]; then
   set +a
 fi
 
-SCHEME="${SOUNDPANE_SCHEME:-SoundPane-Sandboxed}"
+SCHEME="${SOUNDPANE_SCHEME:-Soundpane-Sandboxed}"
 CONFIG="${SOUNDPANE_CONFIGURATION:-Release-Sandboxed}"
 DERIVED="$ROOT/build/DerivedData"
 APP="$DERIVED/Build/Products/$CONFIG/Soundpane.app"
@@ -28,7 +28,7 @@ fi
 
 echo "→ Building $SCHEME ($CONFIG) with Developer ID signing…"
 xcodebuild \
-  -project SoundPane.xcodeproj \
+  -project Soundpane.xcodeproj \
   -scheme "$SCHEME" \
   -configuration "$CONFIG" \
   -destination 'platform=macOS' \

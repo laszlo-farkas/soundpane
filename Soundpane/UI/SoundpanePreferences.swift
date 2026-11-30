@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-enum SoundPanePreferences {
+enum SoundpanePreferences {
   @MainActor
   static func open() {
     guard AppModelHolder.resolvedModel() != nil else { return }

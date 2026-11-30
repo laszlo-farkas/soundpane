@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 @main
-struct SoundPaneApp: App {
-    @NSApplicationDelegateAdaptor(SoundPaneDelegate.self) private var delegate
+struct SoundpaneApp: App {
+    @NSApplicationDelegateAdaptor(SoundpaneDelegate.self) private var delegate
 
     var body: some Scene {
         Settings {
@@ -18,8 +18,8 @@ struct SoundPaneApp: App {
 }
 
 @MainActor
-final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
-    private(set) var model: SoundPaneModel?
+final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
+    private(set) var model: SoundpaneModel?
     private var menuBar: MenuBarController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,7 +28,7 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.setActivationPolicy(.accessory)
         AppBundleIcon.installAsApplicationIcon()
-        let model = SoundPaneModel(
+        let model = SoundpaneModel(
             store: SettingsStore(),
             engine: CoreAudioRoutingEngine(),
             system: CoreAudioSystem()
@@ -77,7 +77,7 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if UsageLicenseGate.isAccepted {
-            SoundPanePreferences.open()
+            SoundpanePreferences.open()
         } else {
             UsageLicenseWindowController.shared.presentRequired()
         }

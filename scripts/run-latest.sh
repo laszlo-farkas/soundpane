@@ -4,19 +4,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-SCHEME="${SOUNDPANE_SCHEME:-SoundPane-Sandboxed}"
+SCHEME="${SOUNDPANE_SCHEME:-Soundpane-Sandboxed}"
 CONFIG="${SOUNDPANE_CONFIGURATION:-Debug-Sandboxed}"
 
 echo "→ Building $SCHEME ($CONFIG)…"
 xcodebuild \
-  -project SoundPane.xcodeproj \
+  -project Soundpane.xcodeproj \
   -scheme "$SCHEME" \
   -destination 'platform=macOS' \
   -configuration "$CONFIG" \
   build
 
 APP="$(
-  find "$HOME/Library/Developer/Xcode/DerivedData"/SoundPane-*/Build/Products/"$CONFIG"/Soundpane.app \
+  find "$HOME/Library/Developer/Xcode/DerivedData"/Soundpane-*/Build/Products/"$CONFIG"/Soundpane.app \
     -maxdepth 0 2>/dev/null \
     | while read -r path; do
         printf '%s\t%s\n' "$(stat -f '%m' "$path")" "$path"

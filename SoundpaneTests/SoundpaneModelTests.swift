@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor
-final class SoundPaneModelTests: XCTestCase {
+final class SoundpaneModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         UsageLicenseGate.accept()
@@ -210,12 +210,12 @@ private final class Harness {
         store = SettingsStore(storage: MemoryStore())
     }
 
-    func makeModel(pinned: [PinnedApp] = []) -> SoundPaneModel {
+    func makeModel(pinned: [PinnedApp] = []) -> SoundpaneModel {
         if !pinned.isEmpty {
             store.savePinned(pinned)
         }
         let clock = clock
-        return SoundPaneModel(
+        return SoundpaneModel(
             store: store,
             engine: engine,
             system: system,

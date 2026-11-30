@@ -52,7 +52,7 @@ final class CoreAudioSystem: SystemAudioProviding {
         stop()
     }
 
-    private let logger = Logger(subsystem: SoundPaneIdentity.bundleID, category: "monitor")
+    private let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "monitor")
     private var handler: (() -> Void)?
     private var pending: DispatchWorkItem?
     private var timer: Timer?
@@ -134,7 +134,7 @@ final class CoreAudioSystem: SystemAudioProviding {
         ).compactMap { deviceID in
             guard CoreAudioProperty.outputStreamCount(deviceID) > 0 else { return nil }
             guard let uid = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceUID),
-                  !uid.hasPrefix(SoundPaneIdentity.aggregateUIDPrefix) else {
+                  !uid.hasPrefix(SoundpaneIdentity.aggregateUIDPrefix) else {
                 return nil
             }
             let name = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? uid
@@ -249,7 +249,7 @@ final class CoreAudioSystem: SystemAudioProviding {
 
     private func uid(for deviceID: AudioObjectID) -> String? {
         guard let uid = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceUID),
-              !uid.hasPrefix(SoundPaneIdentity.aggregateUIDPrefix) else {
+              !uid.hasPrefix(SoundpaneIdentity.aggregateUIDPrefix) else {
             return nil
         }
         return uid

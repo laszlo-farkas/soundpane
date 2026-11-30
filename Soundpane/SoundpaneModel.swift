@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 @MainActor
-final class SoundPaneModel: ObservableObject {
+final class SoundpaneModel: ObservableObject {
     @Published private(set) var rows: [AppRowState] = []
     @Published private(set) var devices: [OutputDeviceSnapshot] = []
     @Published private(set) var systemOutput = SystemOutputState(

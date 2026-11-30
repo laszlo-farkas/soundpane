@@ -1,5 +1,5 @@
-#ifndef SoundPaneRender_h
-#define SoundPaneRender_h
+#ifndef SoundpaneRender_h
+#define SoundpaneRender_h
 
 #include <CoreAudio/CoreAudioTypes.h>
 #include <stdint.h>

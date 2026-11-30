@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct MenuBarPanel: View {
-    @ObservedObject var model: SoundPaneModel
+    @ObservedObject var model: SoundpaneModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -107,7 +107,7 @@ struct MenuBarPanel: View {
             HStack(spacing: 2) {
                 Button {
                     if UsageLicenseGate.isAccepted {
-                        SoundPanePreferences.open()
+                        SoundpanePreferences.open()
                     } else {
                         UsageLicenseWindowController.shared.presentRequired()
                     }
@@ -169,7 +169,7 @@ struct MenuBarPanel: View {
 private struct AppAudioRow: View {
     let row: AppRowState
     let devices: [OutputDeviceSnapshot]
-    @ObservedObject var model: SoundPaneModel
+    @ObservedObject var model: SoundpaneModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: ControlCenterMetrics.controlRowSpacing) {

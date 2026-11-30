@@ -2,13 +2,13 @@ import AppKit
 import SwiftUI
 
 struct SettingsPanel: View {
-    @ObservedObject var model: SoundPaneModel
+    @ObservedObject var model: SoundpaneModel
     @ObservedObject private var updates: UpdateCoordinator
     @State private var launchAtLogin = false
     @State private var pinnedDropTarget: String?
     @State private var draggingPinnedBundleID: String?
 
-    init(model: SoundPaneModel) {
+    init(model: SoundpaneModel) {
         _model = ObservedObject(wrappedValue: model)
         _updates = ObservedObject(wrappedValue: model.updates)
     }
