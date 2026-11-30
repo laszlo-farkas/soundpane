@@ -19,6 +19,10 @@ Earlier commits briefly contained a **Developer ID signing identity default**, *
 
 If you cloned before the scrub, delete the old clone and re-clone, or `git fetch --force` and reset to `origin/main`.
 
+The `v1.0.0` tag was moved to a scrubbed commit (old tag SHAs may still be cached on GitHub for a short time; avoid linking old commit URLs).
+
+**Rotation:** No app-specific password or private key was committed. If you are unsure, revoke the old SoundPane app-specific password on appleid.apple.com and update `APPLE_APP_SPECIFIC_PASSWORD` on the `release` environment.
+
 ## If something leaked
 
 1. **Revoke and rotate** on Apple: app-specific passwords, Developer ID cert if a private key was exposed, App Store Connect API keys.
