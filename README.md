@@ -4,7 +4,7 @@
 
 # SoundPane
 
-**Per-app volume and output from the menu bar — without touching system volume.**
+**Per-app volume and output from the menu bar, without touching system volume.**
 
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)
 ![CI](https://github.com/laszlo-farkas/soundpane/actions/workflows/soundpane.yml/badge.svg)
@@ -18,7 +18,15 @@
 ![App Sandbox](https://img.shields.io/badge/App%20Sandbox-enabled-34C759)
 ![Signed](https://img.shields.io/badge/signed-Developer%20ID%20%2B%20notarized-success)
 
-[Install](#install) · [Support](#support) · [License](#license) · [Develop](#develop) · [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest)
+<a href="https://paypal.me/laszlofarkas78/5">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
+</a>
+&nbsp;
+<a href="https://paypal.me/laszlofarkas78/8">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
+</a>
+
+[Install](#install) · [Using the panel](#what-the-panel-does) · [Develop](#develop) · [Support](#support) · [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest)
 
 </div>
 
@@ -32,29 +40,25 @@ Requires **macOS 14.2** or later.
 
 1. Download the latest **`SoundPane-1.0.1-Release-Sandboxed.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
 2. Unzip, then move **SoundPane.app** into **Applications**.
-3. Open SoundPane. Allow **System Settings › Privacy & Security › System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
+3. Open SoundPane. Allow **System Settings > Privacy & Security > System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
 
-The release build is Developer ID–signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
+The release build is Developer ID-signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
 
-SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings…** and **Quit SoundPane**.
+## What the panel does
 
-## Support
+SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings...** and **Quit SoundPane**.
 
-Optional tips via PayPal (same styled buttons in **Settings → Support** — panel gear or context menu → Settings…). The volume panel stays free of donate buttons.
+The panel opens under the menu bar icon. At the top there is a **system output** row (volume, mute, default device picker), then **Apps** for pinned entries.
 
-<a href="https://paypal.me/laszlofarkas78/5">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
-</a>
-&nbsp;
-<a href="https://paypal.me/laszlofarkas78/8">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
-</a>
+- **⚙ Settings** opens a normal macOS settings window (version info, **Open at login**, **Pinned Apps**, and **Support** tips). Pin, remove, scroll, and **drag** by the row handle to reorder; order is saved and used in the menu bar list.
+- **+** adds apps from an installed-app picker. Only pinned apps appear in the panel. The list is saved across launches.
+- When a pinned app plays, its row updates live. Other apps never appear on their own.
+- Each row has a volume slider (0-100%), a mute button, and an output picker on the right. **System Output** follows the current default device.
+- **↺** (**Reset All to System Volume**) clears every saved volume, mute, and output choice.
+- Settings are stored in UserDefaults by the parent app's bundle ID. Chrome helpers and Safari's WebKit processes are saved as Chrome and Safari. A tool with no bundle ID is stored as `exec:` plus its executable name.
+- The saved volume, mute, and device are applied again when that app plays. If the device is unplugged, SoundPane uses the system output and moves back when the device returns.
 
-## License
-
-The **source code** in this repository is licensed under the [**BSD 3-Clause License**](LICENSE). If you redistribute or reuse it (source or binary), you must **keep the copyright notice and license text** and **not use the author’s name** to promote a derivative product without permission.
-
-The **SoundPane app** (Mac App Store and [GitHub Releases](https://github.com/laszlo-farkas/soundpane/releases)) is built from this source. Running the app also requires accepting the in-app **Terms of Use and Hearing Safety** (boost above 100%, liability). That is separate from the open-source license on the code.
+On macOS 26 and later the panel uses the system **glass** surface; on earlier releases it uses vibrancy matched to menu bar popovers.
 
 ## Develop
 
@@ -68,7 +72,7 @@ To run the latest **App Store-shaped** sandbox build from the terminal (stops an
 
 That uses the **SoundPane-Sandboxed** scheme and **Debug-Sandboxed**. Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` (for example `Release-Sandboxed`).
 
-A **Developer ID–signed** zip for another Mac (Release-Sandboxed). Signing credentials are **environment variables only** (local `.env` or GitHub Actions secrets) — see [`docs/RELEASING.md`](docs/RELEASING.md):
+A **Developer ID-signed** zip for another Mac (Release-Sandboxed). Signing credentials are **environment variables only** (local `.env` or GitHub Actions secrets); see [`docs/RELEASING.md`](docs/RELEASING.md):
 
 ```bash
 cp .env.example .env   # fill in SOUNDPANE_SIGN_IDENTITY + team ID locally
@@ -87,20 +91,6 @@ The **SoundPane** scheme is the one to run. It is not sandboxed. **SoundPane San
 
 Logs from the audio engine use the subsystem `com.laszlo-farkas.soundpane` in Console.
 
-## What the panel does
-
-The panel opens under the menu bar icon. At the top there is a **system output** row (volume, mute, default device picker), then **Apps** for pinned entries.
-
-- **⚙ Settings** opens a normal macOS settings window (version info, **Open at login**, and **Pinned Apps**). Pin, remove, scroll, and **drag** by the row handle to reorder; order is saved and used in the menu bar list.
-- **+** adds apps from an installed-app picker. Only pinned apps appear in the panel. The list is saved across launches.
-- When a pinned app plays, its row updates live. Other apps never appear on their own.
-- Each row has a volume slider (0–100%), a mute button, and an output picker on the right. **System Output** follows the current default device.
-- **↺** (**Reset All to System Volume**) clears every saved volume, mute, and output choice.
-- Settings are stored in UserDefaults by the parent app's bundle ID. Chrome helpers and Safari's WebKit processes are saved as Chrome and Safari. A tool with no bundle ID is stored as `exec:` plus its executable name.
-- The saved volume, mute, and device are applied again when that app plays. If the device is unplugged, SoundPane uses the system output and moves back when the device returns.
-
-On macOS 26 and later the panel uses the system **glass** surface; on earlier releases it uses vibrancy matched to menu bar popovers.
-
 ## Manual test
 
 This was not run on a Mac with audio hardware. CI compiles the app and runs the unit tests only.
@@ -115,5 +105,23 @@ Run the **SoundPane** scheme on macOS 14.2 or later, signed as you ship it. Conf
 6. Switch the headset between 44.1 kHz and 48 kHz, and switch the system default output while a custom level is active. Pitch stays correct, and an untapped app keeps playing.
 7. Sleep for at least a minute with a custom level active, including while Bluetooth is connected. Wake, unlock, and wait 10 seconds. Audio, level, and device match what you set. Immediately sleep again and wake again. Nothing stays silent.
 8. Deny System Audio Recording, then allow it. The app must keep playing at the original level while denied, and the slider must apply after Allow without a relaunch. A failed tap must never be the only copy.
-9. Quit from the menu bar icon’s context menu. Every app returns to full system output immediately. Force-quit SoundPane from Activity Monitor and confirm the same. Reset All clears volume, mute, and device together. Opening the panel and clicking the desktop dismisses it without quitting.
+9. Quit from the menu bar icon's context menu. Every app returns to full system output immediately. Force-quit SoundPane from Activity Monitor and confirm the same. Reset All clears volume, mute, and device together. Opening the panel and clicking the desktop dismisses it without quitting.
 10. Leave two adjusted apps running for several minutes. Activity Monitor: SoundPane should sit well under a few percent CPU with the panel closed, and at about zero extra CPU when every app is at passthrough. No fan spin, no coreaudiod overload, no dropouts when a third untapped app plays.
+
+## Support
+
+Optional tips via PayPal. The same buttons appear at the top of this page and in the app under **Settings > Support** (panel gear or context menu > Settings...). The volume panel stays free of donate buttons.
+
+<a href="https://paypal.me/laszlofarkas78/5">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
+</a>
+&nbsp;
+<a href="https://paypal.me/laszlofarkas78/8">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
+</a>
+
+## License
+
+The **source code** in this repository is licensed under the [**BSD 3-Clause License**](LICENSE). If you redistribute or reuse it (source or binary), you must **keep the copyright notice and license text** and **not use the author's name** to promote a derivative product without permission.
+
+The **SoundPane app** (Mac App Store and [GitHub Releases](https://github.com/laszlo-farkas/soundpane/releases)) is built from this source. Running the app also requires accepting the in-app **Terms of Use and Hearing Safety** (boost above 100%, liability). That is separate from the open-source license on the code.
