@@ -44,9 +44,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       defer: false
     )
     window.title = "Soundpane Settings"
+    window.contentMinSize = NSSize(width: 420, height: 420)
     window.contentViewController = hosting
     window.isReleasedWhenClosed = false
     window.hidesOnDeactivate = false
+    window.isMovableByWindowBackground = false
     window.delegate = self
     self.window = window
 

@@ -6,13 +6,9 @@ struct SoundpaneApp: App {
     @NSApplicationDelegateAdaptor(SoundpaneDelegate.self) private var delegate
 
     var body: some Scene {
+        // Settings UI is shown only via SettingsWindowController (menu bar / ⚙).
         Settings {
-            if let model = AppModelHolder.model {
-                SettingsPanel(model: model)
-            } else {
-                Text("Soundpane is still starting…")
-                    .padding()
-            }
+            EmptyView()
         }
     }
 }

@@ -33,6 +33,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
+                guard SettingsWindowController.shared.isVisible == false else { return }
                 self?.closePanelIfShown()
             }
         }
@@ -42,7 +43,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.closePanelIfShown()
+                self?.closePanelImmediately()
             }
         }
     }
@@ -237,6 +238,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     private func closePanelIfShown() {
         guard popover.isShown else { return }
         popover.performClose(nil)
+    }
+
+    private func closePanelImmediately() {
+        guard popover.isShown else { return }
+        popover.close()
+        removeOutsideClickMonitors()
     }
 
     private func installOutsideClickMonitors() {

@@ -55,11 +55,13 @@ enum AppWindowPresentation {
 
   static func presentKeyWindow(_ window: NSWindow) {
     prepareForUserFacingWindow()
+    NSApp.unhide(nil)
     window.collectionBehavior.insert([.moveToActiveSpace, .fullScreenAuxiliary])
     window.layoutIfNeeded()
     window.makeKeyAndOrderFront(nil)
     window.orderFrontRegardless()
     NSApp.activate(ignoringOtherApps: true)
+    NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
   }
 
   static func restoreAccessoryIfIdle() {
