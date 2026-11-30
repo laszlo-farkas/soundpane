@@ -10,8 +10,7 @@ enum AppModelHolder {
   }
 
   static func resolvedModel() -> SoundPaneModel? {
-    if let model { return model }
-    return (NSApp.delegate as? SoundPaneDelegate)?.model
+    model
   }
 }
 
