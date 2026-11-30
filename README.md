@@ -1,4 +1,33 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/laszlo-farkas/soundpane/main/SoundPane/Assets.xcassets/AppIcon.appiconset/icon_128x128.png" width="96" height="96" alt="SoundPane" />
+
 # SoundPane
+
+**Per-app volume and output from the menu bar — without touching system volume.**
+
+![CI](https://github.com/laszlo-farkas/soundpane/actions/workflows/soundpane.yml/badge.svg)
+![Release](https://github.com/laszlo-farkas/soundpane/actions/workflows/release.yml/badge.svg)
+![macOS](https://img.shields.io/badge/macOS-14.2%2B-000000?logo=apple&logoColor=white)
+![Swift](https://img.shields.io/badge/Swift-5-FA7343?logo=swift&logoColor=white)
+![Version](https://img.shields.io/github/v/release/laszlo-farkas/soundpane?label=version)
+
+![Menu bar](https://img.shields.io/badge/menu%20bar-app-4D4D4D)
+![Core Audio](https://img.shields.io/badge/Core%20Audio-process%20taps-0A84FF)
+![App Sandbox](https://img.shields.io/badge/App%20Sandbox-enabled-34C759)
+![Signed](https://img.shields.io/badge/signed-Developer%20ID%20%2B%20notarized-success)
+
+<a href="https://paypal.me/laszlofarkas78/5">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
+</a>
+&nbsp;
+<a href="https://paypal.me/laszlofarkas78/8">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
+</a>
+
+[Install](#install) · [Support](#support) · [Develop](#develop) · [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest)
+
+</div>
 
 SoundPane is a menu bar app for macOS 14.2 and later. It sets a volume for each app that is playing audio, and it can send that app to a different output device. System volume stays where it is: Spotify can stay at 40% on the speakers while a Zoom call stays at 100% on headphones.
 
@@ -15,6 +44,10 @@ Requires **macOS 14.2** or later.
 The release build is Developer ID–signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
 
 SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings…** and **Quit SoundPane**.
+
+## Support
+
+Optional tips via PayPal — use the **coffee / beer** buttons at the top of this README, or the same styled buttons in **Settings → Support** (panel gear or context menu → Settings…). The volume panel stays free of donate buttons.
 
 ## Develop
 

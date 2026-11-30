@@ -66,6 +66,8 @@
 		A100000000000000000000C4 /* OutputVolumeRecallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C3 /* OutputVolumeRecallTests.swift */; };
 		A100000000000000000000D1 /* SupportLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D0 /* SupportLinks.swift */; };
 		A100000000000000000000D2 /* SupportLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D0 /* SupportLinks.swift */; };
+		A100000000000000000000F1 /* SupportTipButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F0 /* SupportTipButtons.swift */; };
+		A100000000000000000000F2 /* SupportTipButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F0 /* SupportTipButtons.swift */; };
 		A100000000000000000000E4 /* VersionCompare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E0 /* VersionCompare.swift */; };
 		A100000000000000000000E5 /* GitHubReleaseUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E1 /* GitHubReleaseUpdate.swift */; };
 		A100000000000000000000E6 /* VersionCompare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E0 /* VersionCompare.swift */; };
@@ -116,6 +118,7 @@
 		A100000000000000000000C0 /* OutputVolumeRecall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputVolumeRecall.swift; sourceTree = "<group>"; };
 		A100000000000000000000C3 /* OutputVolumeRecallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputVolumeRecallTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000D0 /* SupportLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportLinks.swift; sourceTree = "<group>"; };
+		A100000000000000000000F0 /* SupportTipButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportTipButtons.swift; sourceTree = "<group>"; };
 		A100000000000000000000E0 /* VersionCompare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionCompare.swift; sourceTree = "<group>"; };
 		A100000000000000000000E1 /* GitHubReleaseUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubReleaseUpdate.swift; sourceTree = "<group>"; };
 		A100000000000000000000E2 /* VersionCompareTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionCompareTests.swift; sourceTree = "<group>"; };
@@ -269,6 +272,7 @@
 			isa = PBXGroup;
 			children = (
 				A100000000000000000000D0 /* SupportLinks.swift */,
+				A100000000000000000000F0 /* SupportTipButtons.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -463,6 +467,7 @@
 				A100000000000000000000B5 /* UsageLicenseGate.swift in Sources */,
 				A100000000000000000000B8 /* UsageLicenseAgreement.swift in Sources */,
 				A100000000000000000000D1 /* SupportLinks.swift in Sources */,
+				A100000000000000000000F1 /* SupportTipButtons.swift in Sources */,
 				A100000000000000000000E4 /* VersionCompare.swift in Sources */,
 				A100000000000000000000E5 /* GitHubReleaseUpdate.swift in Sources */,
 			);
@@ -502,6 +507,7 @@
 				A100000000000000000000B7 /* UsageLicenseGate.swift in Sources */,
 				A100000000000000000000BA /* UsageLicenseAgreement.swift in Sources */,
 				A100000000000000000000D2 /* SupportLinks.swift in Sources */,
+				A100000000000000000000F2 /* SupportTipButtons.swift in Sources */,
 				A100000000000000000000E6 /* VersionCompare.swift in Sources */,
 				A100000000000000000000E7 /* GitHubReleaseUpdate.swift in Sources */,
 				A10000000000000000000028 /* ProcessIdentityTests.swift in Sources */,

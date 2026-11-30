@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SoundPane — hol van a Support?</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 520px;
+      margin: 24px auto;
+      padding: 0 16px;
+      color: light-dark(#1d1d1f, #f5f5f7);
+      background: light-dark(#fff, #000);
+    }
+    h1 { font-size: 1.25rem; font-weight: 600; }
+    .kicker { font-size: 0.85rem; opacity: 0.85; margin-bottom: 1.25rem; }
+    .label {
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.6;
+      margin: 1rem 0 0.4rem;
+    }
+    .card {
+      background: light-dark(#f2f2f7, #2c2c2e);
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid light-dark(#d1d1d6, #3a3a3c);
+    }
+    .muted { font-size: 0.7rem; opacity: 0.55; text-align: center; padding: 8px; border: 1px dashed light-dark(#c7c7cc, #48484a); border-radius: 6px; margin-top: 8px; }
+    .menu {
+      background: light-dark(#fff, #323232);
+      border-radius: 8px;
+      padding: 4px 0;
+      width: 220px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      border: 1px solid light-dark(#e5e5ea, #444);
+    }
+    .menu-item { padding: 6px 14px; font-size: 13px; }
+    .menu-item.highlight {
+      background: light-dark(#e8f4ff, #1a3a52);
+      border-left: 3px solid #007aff;
+    }
+    .sep { height: 1px; background: light-dark(#e5e5ea, #444); margin: 4px 0; }
+    .link { color: #007aff; font-size: 13px; padding: 4px 0; }
+    .footer { font-size: 10px; opacity: 0.5; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Hol van a Support?</h1>
+  <p class="kicker">A hangerő-panel tiszta marad. PayPal: README + Beállítások alja + jobb klikk.</p>
+
+  <p class="label">1 — Menüsáv panel</p>
+  <div class="card">
+    <strong>SoundPane</strong> <span style="opacity:0.5">⚙︎ ＋ ↺</span>
+    <div style="font-size:11px;opacity:0.5;margin-top:8px">kimenetek, app lista…</div>
+    <div class="muted">nincs coffee / beer itt</div>
+  </div>
+
+  <p class="label">2 — Jobb klikk az ikonon</p>
+  <div class="menu">
+    <div class="menu-item">Settings…</div>
+    <div class="menu-item highlight">Buy me a coffee…</div>
+    <div class="menu-item highlight">Buy me a beer…</div>
+    <div class="sep"></div>
+    <div class="menu-item">Quit SoundPane</div>
+  </div>
+
+  <p class="label">3 — Beállítások (legalul)</p>
+  <div class="card">
+    <div style="font-size:11px;opacity:0.5">↑ login, Updates, Terms, Pinned Apps…</div>
+    <p class="label" style="margin-left:0">Support</p>
+    <div class="link">Buy me a coffee (PayPal)</div>
+    <div class="link">Buy me a beer (PayPal)</div>
+    <p class="footer">Optional. Opens PayPal in your browser.</p>
+  </div>
+
+  <p class="label">4 — README.md a GitHubon</p>
+  <pre class="card" style="font-size:12px;margin:0">## Support → paypal.me linkek</pre>
+</body>
+</html>

@@ -10,11 +10,14 @@ enum SupportLinks {
         URL(string: "https://paypal.me/\(handle)/\(amount)")!
     }
 
+    static let coffeeURL = url(amount: coffeeAmount)
+    static let beerURL = url(amount: beerAmount)
+
     static func openBuyCoffee() {
-        NSWorkspace.shared.open(url(amount: coffeeAmount))
+        NSWorkspace.shared.open(coffeeURL)
     }
 
     static func openBuyBeer() {
-        NSWorkspace.shared.open(url(amount: beerAmount))
+        NSWorkspace.shared.open(beerURL)
     }
 }

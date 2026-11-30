@@ -35,16 +35,6 @@ struct SettingsPanel: View {
                     Button("Terms of Use & Hearing Safety…") {
                         UsageLicenseWindowController.shared.presentForReview()
                     }
-                    Button {
-                        SupportLinks.openBuyCoffee()
-                    } label: {
-                        Label("Buy me a coffee", systemImage: "cup.and.saucer.fill")
-                    }
-                    Button {
-                        SupportLinks.openBuyBeer()
-                    } label: {
-                        Label("Buy me a beer", systemImage: "mug.fill")
-                    }
                 }
 
                 Section {
@@ -63,6 +53,20 @@ struct SettingsPanel: View {
                         .help("Add app")
                         .accessibilityLabel("Add app")
                     }
+                }
+
+                Section {
+                    VStack(spacing: 10) {
+                        SupportTipButtons.Coffee()
+                        SupportTipButtons.Beer()
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                    .listRowBackground(Color.clear)
+                } header: {
+                    Text("Support")
+                } footer: {
+                    Text("Opens PayPal in your browser. Optional — thanks if you do.")
+                        .font(.caption)
                 }
             }
             .formStyle(.grouped)
