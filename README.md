@@ -17,14 +17,6 @@
 ![App Sandbox](https://img.shields.io/badge/App%20Sandbox-enabled-34C759)
 ![Signed](https://img.shields.io/badge/signed-Developer%20ID%20%2B%20notarized-success)
 
-<a href="https://paypal.me/laszlofarkas78/5">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
-</a>
-&nbsp;
-<a href="https://paypal.me/laszlofarkas78/8">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
-</a>
-
 [Install](#install) · [Support](#support) · [Develop](#develop) · [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest)
 
 </div>
@@ -47,7 +39,17 @@ SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the pa
 
 ## Support
 
-Optional tips via PayPal — use the **coffee / beer** buttons at the top of this README, or the same styled buttons in **Settings → Support** (panel gear or context menu → Settings…). The volume panel stays free of donate buttons.
+Optional tips via PayPal (same styled buttons in **Settings → Support** — panel gear or context menu → Settings…). The volume panel stays free of donate buttons.
+
+<p align="center">
+  <a href="https://paypal.me/laszlofarkas78/5">
+    <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
+  </a>
+  &nbsp;
+  <a href="https://paypal.me/laszlofarkas78/8">
+    <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
+  </a>
+</p>
 
 ## Develop
 
