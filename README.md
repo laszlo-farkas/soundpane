@@ -48,7 +48,7 @@ It does this with Core Audio process taps. There is no kernel extension, no virt
 
 Requires **macOS 14.2** or later.
 
-1. Download the latest **`SoundPane-1.0.1-Release-Sandboxed.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
+1. Download the latest **`SoundPane-1.0.2-Release-Sandboxed.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
 2. Unzip, then move **SoundPane.app** into **Applications**.
 3. Open SoundPane. Allow **System Settings > Privacy & Security > System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
 

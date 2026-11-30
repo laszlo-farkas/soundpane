@@ -3,10 +3,15 @@ import SwiftUI
 
 @MainActor
 enum AppModelHolder {
-    private(set) static weak var model: SoundPaneModel?
+    private(set) static var model: SoundPaneModel?
 
     static func install(_ model: SoundPaneModel) {
         self.model = model
+    }
+
+    static func resolvedModel() -> SoundPaneModel? {
+        if let model { return model }
+        return (NSApp.delegate as? SoundPaneDelegate)?.model
     }
 }
 
@@ -21,9 +26,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     func present() {
-        guard let model = AppModelHolder.model else { return }
+        guard let model = AppModelHolder.resolvedModel() else { return }
 
         if let window {
+            NSApp.setActivationPolicy(.regular)
             centerOnMainScreen(window)
             bringToFront(window)
             return
@@ -45,7 +51,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.window = window
 
         NSApp.setActivationPolicy(.regular)
-        DispatchQueue.main.async {
+        window.layoutIfNeeded()
+        centerOnMainScreen(window)
+        bringToFront(window)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window = self.window else { return }
             window.layoutIfNeeded()
             self.centerOnMainScreen(window)
             self.bringToFront(window)

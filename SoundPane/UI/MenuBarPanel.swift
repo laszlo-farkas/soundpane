@@ -106,7 +106,11 @@ struct MenuBarPanel: View {
             Spacer(minLength: 0)
             HStack(spacing: 2) {
                 Button {
-                    SoundPanePreferences.open()
+                    if UsageLicenseGate.isAccepted {
+                        SoundPanePreferences.open()
+                    } else {
+                        UsageLicenseWindowController.shared.presentRequired()
+                    }
                 } label: {
                     Image(systemName: "gearshape")
                         .frame(width: 26, height: 26)
