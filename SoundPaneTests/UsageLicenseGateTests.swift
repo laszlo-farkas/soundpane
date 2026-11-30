@@ -1,5 +1,4 @@
 import XCTest
-@testable import SoundPane
 
 final class UsageLicenseGateTests: XCTestCase {
     override func setUp() {
