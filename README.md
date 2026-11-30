@@ -6,6 +6,7 @@
 
 **Per-app volume and output from the menu bar — without touching system volume.**
 
+![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)
 ![CI](https://github.com/laszlo-farkas/soundpane/actions/workflows/soundpane.yml/badge.svg)
 ![Release](https://github.com/laszlo-farkas/soundpane/actions/workflows/release.yml/badge.svg)
 ![macOS](https://img.shields.io/badge/macOS-14.2%2B-000000?logo=apple&logoColor=white)
@@ -17,7 +18,7 @@
 ![App Sandbox](https://img.shields.io/badge/App%20Sandbox-enabled-34C759)
 ![Signed](https://img.shields.io/badge/signed-Developer%20ID%20%2B%20notarized-success)
 
-[Install](#install) · [Support](#support) · [Develop](#develop) · [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest)
+[Install](#install) · [Support](#support) · [License](#license) · [Develop](#develop) · [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest)
 
 </div>
 
@@ -48,6 +49,12 @@ Optional tips via PayPal (same styled buttons in **Settings → Support** — pa
 <a href="https://paypal.me/laszlofarkas78/8">
   <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
 </a>
+
+## License
+
+The **source code** in this repository is licensed under the [**BSD 3-Clause License**](LICENSE). If you redistribute or reuse it (source or binary), you must **keep the copyright notice and license text** and **not use the author’s name** to promote a derivative product without permission.
+
+The **SoundPane app** (Mac App Store and [GitHub Releases](https://github.com/laszlo-farkas/soundpane/releases)) is built from this source. Running the app also requires accepting the in-app **Terms of Use and Hearing Safety** (boost above 100%, liability). That is separate from the open-source license on the code.
 
 ## Develop
 

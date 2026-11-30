@@ -30,6 +30,8 @@
 	<string>SoundPane captures audio from other apps to set each app volume and play it on the output you choose. Audio is not recorded or saved.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2025–2026 Laszlo Farkas. Source code: BSD-3-Clause (see repository LICENSE).</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>
