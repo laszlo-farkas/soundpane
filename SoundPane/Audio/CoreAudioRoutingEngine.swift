@@ -241,7 +241,7 @@ private final class LiveRoute {
 
         let description = CATapDescription(stereoMixdownOfProcesses: request.processObjectIDs.map { AudioObjectID($0) })
         description.uuid = UUID()
-        description.name = "SoundPane"
+        description.name = "Soundpane"
         description.isPrivate = true
         description.muteBehavior = .mutedWhenTapped
 
@@ -255,7 +255,7 @@ private final class LiveRoute {
         let tapUID = CoreAudioProperty.string(createdTap, kAudioTapPropertyUID) ?? description.uuid.uuidString
         let aggregateUID = SoundPaneIdentity.aggregateUIDPrefix + UUID().uuidString
         let aggregate: [String: Any] = [
-            kAudioAggregateDeviceNameKey as String: "SoundPane",
+            kAudioAggregateDeviceNameKey as String: "Soundpane",
             kAudioAggregateDeviceUIDKey as String: aggregateUID,
             kAudioAggregateDeviceMainSubDeviceKey as String: request.outputDeviceUID,
             kAudioAggregateDeviceIsPrivateKey as String: true,
@@ -497,7 +497,7 @@ private struct EngineFailure: Error, CustomStringConvertible {
         let code = EngineFailure.statusText(status)
         let permission = status == kAudioHardwareIllegalOperationError || code == "'nope'"
         if permission {
-            self.description = "SoundPane needs permission to capture app audio. Allow it in System Settings › Privacy & Security › System Audio Recording Only, then move the slider again. (\(context) \(code))"
+            self.description = "Soundpane needs permission to capture app audio. Allow it in System Settings › Privacy & Security › System Audio Recording Only, then move the slider again. (\(context) \(code))"
         } else {
             self.description = "\(context) failed (\(code))."
         }

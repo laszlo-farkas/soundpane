@@ -10,7 +10,7 @@ struct SoundPaneApp: App {
             if let model = AppModelHolder.model {
                 SettingsPanel(model: model)
             } else {
-                Text("SoundPane is still starting…")
+                Text("Soundpane is still starting…")
                     .padding()
             }
         }

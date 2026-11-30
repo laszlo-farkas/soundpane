@@ -1,10 +1,10 @@
 import AppKit
 import Foundation
 
-/// Copies SoundPane into `/Applications` when launched from Downloads, Desktop, a disk image, etc.
+/// Copies Soundpane into `/Applications` when launched from Downloads, Desktop, a disk image, etc.
 @MainActor
 enum ApplicationsFolderInstall {
-  private static let destinationName = "SoundPane.app"
+  private static let destinationName = "Soundpane.app"
 
   /// When `true`, the current process should exit immediately (relaunch is in progress).
   @discardableResult
@@ -92,11 +92,11 @@ enum ApplicationsFolderInstall {
 
   private static func presentInstallFailedAlert(source: URL, error: Error) {
     let alert = NSAlert()
-    alert.messageText = "Move SoundPane to Applications"
+    alert.messageText = "Move Soundpane to Applications"
     alert.informativeText = """
-    SoundPane works best from the Applications folder. Automatic install failed (\(error.localizedDescription)).
+    Soundpane works best from the Applications folder. Automatic install failed (\(error.localizedDescription)).
 
-    Drag SoundPane.app from Finder into Applications, then open it from there.
+    Drag Soundpane.app from Finder into Applications, then open it from there.
     """
     alert.alertStyle = .warning
     alert.addButton(withTitle: "Show in Finder")

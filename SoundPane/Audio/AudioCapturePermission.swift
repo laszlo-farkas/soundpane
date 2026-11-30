@@ -45,7 +45,7 @@ enum AudioCapturePermission {
 
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: exclude)
         description.uuid = UUID()
-        description.name = "SoundPane"
+        description.name = "Soundpane"
         description.isPrivate = true
         description.muteBehavior = .unmuted
 

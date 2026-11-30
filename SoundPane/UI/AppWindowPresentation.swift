@@ -4,7 +4,7 @@ import AppKit
 enum AppWindows {
   static func isSettingsWindow(_ window: NSWindow) -> Bool {
     let title = window.title
-    if title == "SoundPane Settings" { return true }
+    if title == "Soundpane Settings" { return true }
     if title.hasSuffix("Settings") { return true }
     return false
   }

@@ -54,9 +54,9 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
         button.image = NSImage(
             systemSymbolName: "speaker.wave.2.fill",
-            accessibilityDescription: "SoundPane"
+            accessibilityDescription: "Soundpane"
         )?.withSymbolConfiguration(config)
-        button.toolTip = "SoundPane"
+        button.toolTip = "Soundpane"
         button.target = self
         button.action = #selector(handleStatusItemClick(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -104,7 +104,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         contextMenu.addItem(.separator())
 
         let quit = contextMenu.addItem(
-            withTitle: "Quit SoundPane",
+            withTitle: "Quit Soundpane",
             action: #selector(quit),
             keyEquivalent: "q"
         )

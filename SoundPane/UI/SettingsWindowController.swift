@@ -44,7 +44,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       backing: .buffered,
       defer: false
     )
-    window.title = "SoundPane Settings"
+    window.title = "Soundpane Settings"
     window.contentViewController = hosting
     window.isReleasedWhenClosed = false
     window.delegate = self

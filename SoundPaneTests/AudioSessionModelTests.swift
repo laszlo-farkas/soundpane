@@ -161,7 +161,7 @@ final class AudioSessionModelTests: XCTestCase {
     func testOwnBundleIsIgnored() {
         let model = AudioSessionModel()
         model.ingest([
-            process(id: 1, pid: 1, bundle: SoundPaneIdentity.bundleID, name: "SoundPane", playing: true),
+            process(id: 1, pid: 1, bundle: SoundPaneIdentity.bundleID, name: "Soundpane", playing: true),
         ], now: Date())
         XCTAssertTrue(model.rows(devices: [speakers], defaultOutputUID: speakers.uid, now: Date()).isEmpty)
     }

@@ -153,7 +153,7 @@
 		A1000000000000000000003C /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = "System/Library/Frameworks/CoreAudio.framework"; sourceTree = SDKROOT; };
 		A1000000000000000000003F /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = "System/Library/Frameworks/AudioToolbox.framework"; sourceTree = SDKROOT; };
 		A10000000000000000000042 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = "Platforms/MacOSX.platform/Developer/Library/Frameworks/XCTest.framework"; sourceTree = DEVELOPER_DIR; };
-		A10000000000000000000044 /* SoundPane.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SoundPane.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000044 /* Soundpane.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Soundpane.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000045 /* SoundPaneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SoundPaneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000070 /* SoundPaneRender.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SoundPaneRender.h; sourceTree = "<group>"; };
 		A10000000000000000000071 /* SoundPaneRender.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SoundPaneRender.c; sourceTree = "<group>"; };
@@ -294,7 +294,7 @@
 			path = Update;
 			sourceTree = "<group>";
 		};
-		A1000000000000000000004A /* SoundPane */ = {
+		A1000000000000000000004A /* Soundpane */ = {
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000001 /* SoundPaneApp.swift */,
@@ -313,7 +313,7 @@
 				A10000000000000000000098 /* System */,
 				A1000000000000000000004E /* UI */,
 			);
-			path = SoundPane;
+			path = Soundpane;
 			sourceTree = "<group>";
 		};
 		A1000000000000000000004F /* SoundPaneTests */ = {
@@ -350,29 +350,29 @@
 		A10000000000000000000050 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000044 /* SoundPane.app */,
+				A10000000000000000000044 /* Soundpane.app */,
 				A10000000000000000000045 /* SoundPaneTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000049 /* SoundPane */ = {
+		A10000000000000000000049 /* Soundpane */ = {
 			isa = PBXGroup;
 			children = (
-				A1000000000000000000004A /* SoundPane */,
+				A1000000000000000000004A /* Soundpane */,
 				A1000000000000000000004F /* SoundPaneTests */,
 				A10000000000000000000051 /* Frameworks */,
 				A10000000000000000000050 /* Products */,
 			);
-			name = SoundPane;
+			name = Soundpane;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000046 /* SoundPane */ = {
+		A10000000000000000000046 /* Soundpane */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000057 /* Build configuration list for PBXNativeTarget "SoundPane" */;
+			buildConfigurationList = A10000000000000000000057 /* Build configuration list for PBXNativeTarget "Soundpane" */;
 			buildPhases = (
 				A10000000000000000000052 /* Sources */,
 				A100000000000000000000B0 /* Resources */,
@@ -382,9 +382,9 @@
 			);
 			dependencies = (
 			);
-			name = SoundPane;
-			productName = SoundPane;
-			productReference = A10000000000000000000044 /* SoundPane.app */;
+			name = Soundpane;
+			productName = Soundpane;
+			productReference = A10000000000000000000044 /* Soundpane.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A10000000000000000000047 /* SoundPaneTests */ = {
@@ -420,7 +420,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A10000000000000000000056 /* Build configuration list for PBXProject "SoundPane" */;
+			buildConfigurationList = A10000000000000000000056 /* Build configuration list for PBXProject "Soundpane" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -433,7 +433,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000046 /* SoundPane */,
+				A10000000000000000000046 /* Soundpane */,
 				A10000000000000000000047 /* SoundPaneTests */,
 			);
 		};
@@ -579,9 +579,9 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
-				PRODUCT_NAME = SoundPane;
+				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "YES";
 				SWIFT_VERSION = 5.0;
@@ -603,7 +603,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;
@@ -653,9 +653,9 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
-				PRODUCT_NAME = SoundPane;
+				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "YES";
 				SWIFT_VERSION = 5.0;
@@ -675,7 +675,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;
@@ -726,9 +726,9 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
-				PRODUCT_NAME = SoundPane;
+				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "YES";
 				SWIFT_VERSION = 5.0;
@@ -750,7 +750,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;
@@ -802,9 +802,9 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
-				PRODUCT_NAME = SoundPane;
+				PRODUCT_NAME = Soundpane;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = "YES";
 				SWIFT_VERSION = 5.0;
@@ -824,7 +824,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;
@@ -839,7 +839,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A10000000000000000000056 /* Build configuration list for PBXProject "SoundPane" */ = {
+		A10000000000000000000056 /* Build configuration list for PBXProject "Soundpane" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000059 /* Debug */,
@@ -850,7 +850,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		A10000000000000000000057 /* Build configuration list for PBXNativeTarget "SoundPane" */ = {
+		A10000000000000000000057 /* Build configuration list for PBXNativeTarget "Soundpane" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000005D /* Debug */,

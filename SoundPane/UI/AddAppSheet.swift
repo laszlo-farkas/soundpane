@@ -22,7 +22,7 @@ struct AddAppSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Add App")
                     .font(.title3.weight(.semibold))
-                Text("Pick an app to pin in SoundPane.")
+                Text("Pick an app to pin in Soundpane.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

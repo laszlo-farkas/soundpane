@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/laszlo-farkas/soundpane/main/SoundPane/Assets.xcassets/AppIcon.appiconset/icon_128x128.png" width="96" height="96" alt="SoundPane" />
+<img src="https://raw.githubusercontent.com/laszlo-farkas/soundpane/main/SoundPane/Assets.xcassets/AppIcon.appiconset/icon_128x128.png" width="96" height="96" alt="Soundpane" />
 
-# SoundPane
+# Soundpane
 
 **Per-app volume and output from the menu bar, without touching system volume.**
 
@@ -40,23 +40,23 @@
 
 </div>
 
-SoundPane is a menu bar app for macOS 14.2 and later. It sets a volume for each app that is playing audio, and it can send that app to a different output device. System volume stays where it is: Spotify can stay at 40% on the speakers while a Zoom call stays at 100% on headphones.
+Soundpane is a menu bar app for macOS 14.2 and later. It sets a volume for each app that is playing audio, and it can send that app to a different output device. System volume stays where it is: Spotify can stay at 40% on the speakers while a Zoom call stays at 100% on headphones.
 
-It does this with Core Audio process taps. There is no kernel extension, no virtual audio device, and no extra driver. For an app you have adjusted, SoundPane taps that app's output, silences the original while the tap is playing, applies your volume, and plays the result on the device you picked. At 100%, unmuted, on the system output, the app is left alone.
+It does this with Core Audio process taps. There is no kernel extension, no virtual audio device, and no extra driver. For an app you have adjusted, Soundpane taps that app's output, silences the original while the tap is playing, applies your volume, and plays the result on the device you picked. At 100%, unmuted, on the system output, the app is left alone.
 
 ## Install
 
 Requires **macOS 14.2** or later.
 
-1. Download the latest **`SoundPane-1.0.2-Release-Sandboxed.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
-2. Unzip, then move **SoundPane.app** into **Applications**.
-3. Open SoundPane. Allow **System Settings > Privacy & Security > System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
+1. Download the latest **`Soundpane-<version>-Release-Sandboxed.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
+2. Unzip, then move **Soundpane.app** into **Applications**.
+3. Open Soundpane. Allow **System Settings > Privacy & Security > System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
 
 The release build is Developer ID-signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
 
 ## What the panel does
 
-SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings...** and **Quit SoundPane**.
+Soundpane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings...** and **Quit Soundpane**.
 
 The panel opens under the menu bar icon. At the top there is a **system output** row (volume, mute, default device picker), then **Apps** for pinned entries.
 
@@ -66,7 +66,7 @@ The panel opens under the menu bar icon. At the top there is a **system output**
 - Each row has a volume slider (0-100%), a mute button, and an output picker on the right. **System Output** follows the current default device.
 - **↺** (**Reset All to System Volume**) clears every saved volume, mute, and output choice.
 - Settings are stored in UserDefaults by the parent app's bundle ID. Chrome helpers and Safari's WebKit processes are saved as Chrome and Safari. A tool with no bundle ID is stored as `exec:` plus its executable name.
-- The saved volume, mute, and device are applied again when that app plays. If the device is unplugged, SoundPane uses the system output and moves back when the device returns.
+- The saved volume, mute, and device are applied again when that app plays. If the device is unplugged, Soundpane uses the system output and moves back when the device returns.
 
 On macOS 26 and later the panel uses the system **glass** surface; on earlier releases it uses vibrancy matched to menu bar popovers.
 
@@ -89,7 +89,7 @@ cp .env.example .env   # fill in SOUNDPANE_SIGN_IDENTITY + team ID locally
 ./scripts/package-release.sh
 ```
 
-Output: `dist/SoundPane-<version>-Release-Sandboxed.zip`.
+Output: `dist/Soundpane-<version>-Release-Sandboxed.zip`.
 
 In Debug builds the panel footer shows **Debug** and the time the binary was last built so you can confirm you are not looking at an old process.
 
@@ -97,7 +97,7 @@ In Debug builds the panel footer shows **Debug** and the time the binary was las
 xcodebuild -project SoundPane.xcodeproj -scheme SoundPane -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO
 ```
 
-The **SoundPane** scheme is the one to run. It is not sandboxed. **SoundPane Sandboxed** is the same app with the App Sandbox and the audio-input entitlement, for a Mac App Store-shaped build. CI builds that scheme as well as testing SoundPane. The choice is explained in `DECISIONS.md`.
+The **SoundPane** scheme is the one to run. It is not sandboxed. **SoundPane Sandboxed** is the same app with the App Sandbox and the audio-input entitlement, for a Mac App Store-shaped build. CI builds that scheme as well as testing Soundpane. The choice is explained in `DECISIONS.md`.
 
 Logs from the audio engine use the subsystem `com.laszlo-farkas.soundpane` in Console.
 
@@ -115,8 +115,8 @@ Run the **SoundPane** scheme on macOS 14.2 or later, signed as you ship it. Conf
 6. Switch the headset between 44.1 kHz and 48 kHz, and switch the system default output while a custom level is active. Pitch stays correct, and an untapped app keeps playing.
 7. Sleep for at least a minute with a custom level active, including while Bluetooth is connected. Wake, unlock, and wait 10 seconds. Audio, level, and device match what you set. Immediately sleep again and wake again. Nothing stays silent.
 8. Deny System Audio Recording, then allow it. The app must keep playing at the original level while denied, and the slider must apply after Allow without a relaunch. A failed tap must never be the only copy.
-9. Quit from the menu bar icon's context menu. Every app returns to full system output immediately. Force-quit SoundPane from Activity Monitor and confirm the same. Reset All clears volume, mute, and device together. Opening the panel and clicking the desktop dismisses it without quitting.
-10. Leave two adjusted apps running for several minutes. Activity Monitor: SoundPane should sit well under a few percent CPU with the panel closed, and at about zero extra CPU when every app is at passthrough. No fan spin, no coreaudiod overload, no dropouts when a third untapped app plays.
+9. Quit from the menu bar icon's context menu. Every app returns to full system output immediately. Force-quit Soundpane from Activity Monitor and confirm the same. Reset All clears volume, mute, and device together. Opening the panel and clicking the desktop dismisses it without quitting.
+10. Leave two adjusted apps running for several minutes. Activity Monitor: Soundpane should sit well under a few percent CPU with the panel closed, and at about zero extra CPU when every app is at passthrough. No fan spin, no coreaudiod overload, no dropouts when a third untapped app plays.
 
 ## Support
 
@@ -134,4 +134,4 @@ Optional tips via PayPal. The same buttons appear at the top of this page and in
 
 The **source code** in this repository is licensed under the [**BSD 3-Clause License**](LICENSE). If you redistribute or reuse it (source or binary), you must **keep the copyright notice and license text** and **not use the author's name** to promote a derivative product without permission.
 
-The **SoundPane app** (Mac App Store and [GitHub Releases](https://github.com/laszlo-farkas/soundpane/releases)) is built from this source. Running the app also requires accepting the in-app **Terms of Use and Hearing Safety** (boost above 100%, liability). That is separate from the open-source license on the code.
+The **Soundpane app** (Mac App Store and [GitHub Releases](https://github.com/laszlo-farkas/soundpane/releases)) is built from this source. Running the app also requires accepting the in-app **Terms of Use and Hearing Safety** (boost above 100%, liability). That is separate from the open-source license on the code.

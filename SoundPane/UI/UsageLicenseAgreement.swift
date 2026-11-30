@@ -14,7 +14,7 @@ enum UsageLicenseText {
         Section(
             title: "Overview",
             body: """
-            SoundPane lets you adjust per-app volume and, for pinned applications, increase gain above 100% (up to 200% of the original level).
+            Soundpane lets you adjust per-app volume and, for pinned applications, increase gain above 100% (up to 200% of the original level).
             """
         ),
         Section(
@@ -26,25 +26,25 @@ enum UsageLicenseText {
         Section(
             title: "No professional advice",
             body: """
-            SoundPane is a convenience tool, not medical, occupational-health, or safety equipment. It does not measure sound pressure level and cannot tell you what is safe for your ears or environment.
+            Soundpane is a convenience tool, not medical, occupational-health, or safety equipment. It does not measure sound pressure level and cannot tell you what is safe for your ears or environment.
             """
         ),
         Section(
             title: "Your responsibility",
             body: """
-            You agree to use SoundPane only on your own informed judgment and at your own risk. You will not use boosted gain in situations where louder audio could endanger you or others (for example while driving or operating machinery).
+            You agree to use Soundpane only on your own informed judgment and at your own risk. You will not use boosted gain in situations where louder audio could endanger you or others (for example while driving or operating machinery).
             """
         ),
         Section(
             title: "Limitation of liability",
             body: """
-            To the fullest extent permitted by applicable law, the developer of SoundPane disclaims all liability for any injury, hearing loss, property damage, data loss, or other harm arising from your use of the app, including use of per-app boost above 100%, whether or not caused by malfunction of the software. The app is provided \"as is\" without warranty of any kind.
+            To the fullest extent permitted by applicable law, the developer of Soundpane disclaims all liability for any injury, hearing loss, property damage, data loss, or other harm arising from your use of the app, including use of per-app boost above 100%, whether or not caused by malfunction of the software. The app is provided \"as is\" without warranty of any kind.
             """
         ),
         Section(
             title: "Acceptance",
             body: """
-            By choosing \"I Agree,\" you confirm that you have read and understood these terms and agree to be bound by them. If you do not agree, choose \"Quit\" and do not use SoundPane.
+            By choosing \"I Agree,\" you confirm that you have read and understood these terms and agree to be bound by them. If you do not agree, choose \"Quit\" and do not use Soundpane.
             """
         ),
     ]
@@ -60,7 +60,7 @@ struct UsageLicensePanel: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(UsageLicenseText.title)
                     .font(.title2.weight(.semibold))
-                Text("Required once before using SoundPane, including volume boost above 100%.")
+                Text("Required once before using Soundpane, including volume boost above 100%.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -155,7 +155,7 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "SoundPane"
+        window.title = "Soundpane"
         window.isReleasedWhenClosed = false
         window.delegate = self
         rebuildContent(in: window, mode: mode)

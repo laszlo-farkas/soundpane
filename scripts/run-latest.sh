@@ -16,7 +16,7 @@ xcodebuild \
   build
 
 APP="$(
-  find "$HOME/Library/Developer/Xcode/DerivedData"/SoundPane-*/Build/Products/"$CONFIG"/SoundPane.app \
+  find "$HOME/Library/Developer/Xcode/DerivedData"/SoundPane-*/Build/Products/"$CONFIG"/Soundpane.app \
     -maxdepth 0 2>/dev/null \
     | while read -r path; do
         printf '%s\t%s\n' "$(stat -f '%m' "$path")" "$path"
@@ -27,16 +27,16 @@ APP="$(
 )"
 
 if [[ -z "${APP:-}" || ! -d "$APP" ]]; then
-  echo "✗ Could not find SoundPane.app in DerivedData ($CONFIG)." >&2
+  echo "✗ Could not find Soundpane.app in DerivedData ($CONFIG)." >&2
   exit 1
 fi
 
-BIN="$APP/Contents/MacOS/SoundPane"
+BIN="$APP/Contents/MacOS/Soundpane"
 STAMP="$(stat -f '%Sm' -t '%Y-%m-%d %H:%M:%S' "$BIN" 2>/dev/null || echo '?')"
 
-if pgrep -x SoundPane >/dev/null 2>&1; then
-  echo "→ Stopping previous SoundPane…"
-  killall SoundPane 2>/dev/null || true
+if pgrep -x Soundpane >/dev/null 2>&1; then
+  echo "→ Stopping previous Soundpane…"
+  killall Soundpane 2>/dev/null || true
   sleep 0.5
 fi
 

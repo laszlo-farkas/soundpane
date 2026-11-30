@@ -1,6 +1,6 @@
 import Foundation
 
-/// One-time acceptance required because SoundPane can boost per-app gain above 100%.
+/// One-time acceptance required because Soundpane can boost per-app gain above 100%.
 enum UsageLicenseGate {
     static let acceptedNotification = Notification.Name("com.laszlo-farkas.soundpane.usageLicenseAccepted")
 

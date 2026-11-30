@@ -11,7 +11,7 @@ struct ReleaseUpdateOffer: Equatable, Sendable {
 
 enum GitHubReleaseUpdate {
     static let repository = "laszlo-farkas/soundpane"
-    static let releaseAssetPattern = "SoundPane"
+    static let releaseAssetPattern = "Soundpane"
     static let releaseAssetSuffix = "Release-Sandboxed.zip"
 
     enum CheckError: Error {
@@ -24,7 +24,7 @@ enum GitHubReleaseUpdate {
         let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("SoundPane", forHTTPHeaderField: "User-Agent")
+        request.setValue("Soundpane", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
@@ -35,9 +35,8 @@ enum GitHubReleaseUpdate {
         let version = normalizeTag(payload.tag_name)
         guard VersionCompare.isNewer(version, than: installedVersion) else { return nil }
 
-        guard let asset = payload.assets.first(where: {
-            $0.name.contains(releaseAssetPattern) && $0.name.hasSuffix(releaseAssetSuffix)
-        }), let download = URL(string: asset.browser_download_url) else {
+        guard let asset = payload.assets.first(where: { matchesReleaseAsset($0.name) }),
+              let download = URL(string: asset.browser_download_url) else {
             throw CheckError.missingAsset
         }
 
@@ -53,6 +52,11 @@ enum GitHubReleaseUpdate {
 
     static func normalizeTag(_ tag: String) -> String {
         tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+    }
+
+    static func matchesReleaseAsset(_ name: String) -> Bool {
+        guard name.hasSuffix(releaseAssetSuffix) else { return false }
+        return name.contains(releaseAssetPattern) || name.contains("SoundPane")
     }
 }
 
@@ -133,8 +137,8 @@ final class UpdateCoordinator: ObservableObject {
         guard dismissed != offer.tagName else { return }
         guard UsageLicenseGate.isAccepted else { return }
         let alert = NSAlert()
-        alert.messageText = "SoundPane \(offer.version) is available"
-        alert.informativeText = offer.releaseNotes ?? "Download the new build from GitHub Releases, then replace SoundPane in Applications."
+        alert.messageText = "Soundpane \(offer.version) is available"
+        alert.informativeText = offer.releaseNotes ?? "Download the new build from GitHub Releases, then replace Soundpane in Applications."
         alert.addButton(withTitle: "Download")
         alert.addButton(withTitle: "Later")
         alert.addButton(withTitle: "Skip This Version")

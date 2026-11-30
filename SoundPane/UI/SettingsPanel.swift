@@ -19,7 +19,7 @@ struct SettingsPanel: View {
 
             Form {
                 Section {
-                    Toggle("Open SoundPane at login", isOn: $launchAtLogin)
+                    Toggle("Open Soundpane at login", isOn: $launchAtLogin)
                         .onChange(of: launchAtLogin) { _, enabled in
                             model.setLaunchAtLogin(enabled)
                         }
@@ -90,7 +90,7 @@ struct SettingsPanel: View {
     private var updateSection: some View {
         switch updates.status {
         case .idle:
-            Text("SoundPane checks GitHub Releases for updates.")
+            Text("Soundpane checks GitHub Releases for updates.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         case .checking:
@@ -139,7 +139,7 @@ struct SettingsPanel: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("SoundPane")
+                Text("Soundpane")
                     .font(.title2.weight(.semibold))
                 Text(BuildInfo.versionLabel)
                     .font(.subheadline)

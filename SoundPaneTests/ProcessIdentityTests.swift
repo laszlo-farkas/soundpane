@@ -39,7 +39,7 @@ final class ProcessIdentityTests: XCTestCase {
     func testOwnProcessAndAudioServerAreHidden() {
         XCTAssertFalse(ProcessIdentity.shouldList(
             bundleID: SoundPaneIdentity.bundleID,
-            executableName: "SoundPane",
+            executableName: "Soundpane",
             pid: 10,
             ownPID: 99
         ))

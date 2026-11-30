@@ -1,4 +1,4 @@
-# Releasing SoundPane
+# Releasing Soundpane
 
 Nothing that can sign, notarize, or authenticate should live in git. Use a **local `.env`** (gitignored) or **GitHub Actions secrets** on `laszlo-farkas/soundpane`.
 
@@ -12,7 +12,7 @@ Nothing that can sign, notarize, or authenticate should live in git. Use a **loc
 ./scripts/package-release.sh
 ```
 
-Output: `dist/SoundPane-<MARKETING_VERSION>-Release-Sandboxed.zip`.
+Output: `dist/Soundpane-<MARKETING_VERSION>-Release-Sandboxed.zip`.
 
 ## Environment variables
 
@@ -40,7 +40,7 @@ Output: `dist/SoundPane-<MARKETING_VERSION>-Release-Sandboxed.zip`.
 
 The Release workflow uses the **`release`** [GitHub Environment](https://docs.github.com/en/actions/deployment/targeting-different-environments/using-environments-for-deployment). Store signing and notary values there as **Secrets** (never Variables — those are plain text).
 
-### App-specific password (SoundPane)
+### App-specific password (Soundpane)
 
 After you create a password at [account.apple.com](https://account.apple.com) (Sign-In and Security → App-Specific Passwords), put it in the environment:
 
@@ -78,7 +78,7 @@ Pushing a tag `v*` runs [`.github/workflows/release.yml`](../.github/workflows/r
 - `SOUNDPANE_SIGN_IDENTITY`
 - For notarization: either `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD`, or notary API key secrets used by the workflow
 
-Bump `MARKETING_VERSION` in the Xcode project, commit, tag `vX.Y.Z`, push the tag. The workflow uploads `SoundPane-<version>-Release-Sandboxed.zip` to the GitHub Release.
+Bump `MARKETING_VERSION` in the Xcode project, commit, tag `vX.Y.Z`, push the tag. The workflow uploads `Soundpane-<version>-Release-Sandboxed.zip` to the GitHub Release.
 
 ## What stays public in the repo
 

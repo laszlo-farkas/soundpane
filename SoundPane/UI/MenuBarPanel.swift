@@ -97,7 +97,7 @@ struct MenuBarPanel: View {
     private var panelTitle: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("SoundPane")
+                Text("Soundpane")
                     .font(.body.weight(.semibold))
                 Text("Per-app volume and output")
                     .font(.caption)

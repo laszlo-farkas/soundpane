@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build, Developer ID–sign, optionally notarize, and zip SoundPane for another Mac.
+# Build, Developer ID–sign, optionally notarize, and zip Soundpane for another Mac.
 # Secrets and signing identity come from the environment only — never commit them.
 set -euo pipefail
 
@@ -16,7 +16,7 @@ fi
 SCHEME="${SOUNDPANE_SCHEME:-SoundPane-Sandboxed}"
 CONFIG="${SOUNDPANE_CONFIGURATION:-Release-Sandboxed}"
 DERIVED="$ROOT/build/DerivedData"
-APP="$DERIVED/Build/Products/$CONFIG/SoundPane.app"
+APP="$DERIVED/Build/Products/$CONFIG/Soundpane.app"
 DIST="$ROOT/dist"
 NOTARY_PROFILE="${NOTARYTOOL_PROFILE:-}"
 
@@ -42,7 +42,7 @@ if [[ ! -d "$APP" ]]; then
 fi
 
 MARKETING_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
-ZIP="$DIST/SoundPane-${MARKETING_VERSION}-Release-Sandboxed.zip"
+ZIP="$DIST/Soundpane-${MARKETING_VERSION}-Release-Sandboxed.zip"
 
 if [[ -z "${SOUNDPANE_SIGN_IDENTITY:-}" ]]; then
   echo "✗ Set SOUNDPANE_SIGN_IDENTITY to your full Developer ID Application identity name." >&2
@@ -120,7 +120,7 @@ fi
 
 codesign -dv --verbose=4 "$APP" 2>&1 | rg -i "Authority|TeamIdentifier|runtime" || true
 echo ""
-echo "Done. Copy $ZIP to the other Mac, unzip, move SoundPane.app to Applications."
+echo "Done. Copy $ZIP to the other Mac, unzip, move Soundpane.app to Applications."
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "zip_path=$ZIP" >>"$GITHUB_OUTPUT"
