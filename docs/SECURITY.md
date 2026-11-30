@@ -21,8 +21,6 @@ If you cloned before the scrub, delete the old clone and re-clone, or `git fetch
 
 The `v1.0.0` tag was moved to a scrubbed commit (old tag SHAs may still be cached on GitHub for a short time; avoid linking old commit URLs).
 
-**Attribution scrub (2026-11-30):** commit authors and `Co-authored-by` trailers from automated agents were rewritten to Laszlo Farkas (`ymfhtc@gmail.com`) only (`.mailmap` + `scripts/history-scrub-agent-messages.txt`). Old SHAs on GitHub may still list a bot until caches refresh; re-clone or `git fetch --force` after the force-push.
-
 **Rotation:** No app-specific password or private key was committed. If you are unsure, revoke the old SoundPane app-specific password on appleid.apple.com and update `APPLE_APP_SPECIFIC_PASSWORD` on the `release` environment.
 
 ## If something leaked
