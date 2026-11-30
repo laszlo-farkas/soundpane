@@ -2,15 +2,27 @@ import AppKit
 
 @MainActor
 enum AppWindows {
+  static let settingsWindowID = NSUserInterfaceItemIdentifier("com.laszlo-farkas.soundpane.settings")
+
   static func isSettingsWindow(_ window: NSWindow) -> Bool {
+    window.identifier == settingsWindowID || window.title == "Soundpane Settings"
+  }
+
+  static func isGhostSettingsWindow(_ window: NSWindow) -> Bool {
+    if window.identifier == settingsWindowID { return false }
+    if window.title == "Soundpane" { return false }
     let title = window.title
-    if title == "Soundpane Settings" { return true }
-    if title.hasSuffix("Settings") { return true }
-    return false
+    return title == "Settings"
+      || (title == "Soundpane Settings" && window.contentViewController == nil)
+      || (title.isEmpty && window.contentViewController == nil)
+  }
+
+  static func shouldReconcileActivationOnClose(_ window: NSWindow) -> Bool {
+    isSettingsWindow(window) || isGhostSettingsWindow(window) || window.title == "Soundpane"
   }
 
   static var hasVisibleSettings: Bool {
-    NSApp.windows.contains { $0.isVisible && isSettingsWindow($0) }
+    SettingsWindowController.shared.isWindowVisible
   }
 
   static var hasVisibleLicense: Bool {
@@ -65,15 +77,34 @@ enum AppWindowPresentation {
   }
 
   static func restoreAccessoryIfIdle() {
-    guard !AppWindows.hasVisibleAppDialog else { return }
-    let hasOtherKeyWindow = NSApp.windows.contains {
-      $0.isVisible && $0.canBecomeKey && !isEphemeralWindow($0)
-    }
-    guard !hasOtherKeyWindow else { return }
-    NSApp.setActivationPolicy(.accessory)
+    reconcileActivationPolicy()
   }
 
-  private static func isEphemeralWindow(_ window: NSWindow) -> Bool {
-    window.className.contains("StatusBar")
+  /// Drop back to menu-bar–only presence when no settings/terms UI is on screen.
+  static func reconcileActivationPolicy() {
+    closeGhostSettingsWindows(keeping: SettingsWindowController.shared.trackedWindow)
+    guard !AppWindows.hasVisibleAppDialog else { return }
+    guard !hasOtherVisibleAppChrome() else { return }
+    NSApp.setActivationPolicy(.accessory)
+    NSApp.hide(nil)
+  }
+
+  private static func hasOtherVisibleAppChrome() -> Bool {
+    NSApp.windows.contains { window in
+      guard window.isVisible else { return false }
+      if window is NSPanel, window.level == .popUpMenu { return false }
+      if SettingsWindowController.shared.owns(window) { return true }
+      if window.title == "Soundpane", UsageLicenseWindowController.shared.isWindowVisible { return true }
+      if AppWindows.isGhostSettingsWindow(window) { return true }
+      return false
+    }
+  }
+
+  static func closeGhostSettingsWindows(keeping keeper: NSWindow?) {
+    for candidate in NSApp.windows where AppWindows.isGhostSettingsWindow(candidate) {
+      guard candidate !== keeper else { continue }
+      candidate.orderOut(nil)
+      candidate.close()
+    }
   }
 }

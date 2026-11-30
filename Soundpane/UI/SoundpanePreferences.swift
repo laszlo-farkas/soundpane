@@ -14,7 +14,7 @@ enum SoundpanePreferences {
     AppWindowPresentation.prepareForUserFacingWindow()
     NSApp.unhide(nil)
 
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+    DispatchQueue.main.async {
       SettingsWindowController.shared.present()
     }
   }

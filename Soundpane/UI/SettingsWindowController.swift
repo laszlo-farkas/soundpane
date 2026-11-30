@@ -18,17 +18,26 @@ enum AppModelHolder {
 final class SettingsWindowController: NSObject, NSWindowDelegate {
   static let shared = SettingsWindowController()
 
-  private var window: NSWindow?
+  private(set) var window: NSWindow?
 
-  var isVisible: Bool {
-    if let window, window.isVisible { return true }
-    return AppWindows.hasVisibleSettings
+  var trackedWindow: NSWindow? { window }
+
+  var isWindowVisible: Bool {
+    window?.isVisible == true
+  }
+
+  var isVisible: Bool { isWindowVisible }
+
+  func owns(_ window: NSWindow) -> Bool {
+    window === self.window
   }
 
   func present() {
     guard let model = AppModelHolder.resolvedModel() else { return }
+    AppWindowPresentation.closeGhostSettingsWindows(keeping: window)
 
     if let window {
+      window.identifier = AppWindows.settingsWindowID
       AppWindowPresentation.centerOnActiveScreen(window)
       AppWindowPresentation.presentKeyWindow(window)
       return
@@ -44,6 +53,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       defer: false
     )
     window.title = "Soundpane Settings"
+    window.identifier = AppWindows.settingsWindowID
     window.contentMinSize = NSSize(width: 420, height: 420)
     window.contentViewController = hosting
     window.isReleasedWhenClosed = false

@@ -1,90 +1,114 @@
 import AppKit
-import SwiftUI
+
+/// Routes the app menu’s **Settings…** (`showSettingsWindow:`) to our window.
+/// Without this, switching to `.regular` shows an empty system settings window after removing SwiftUI `Settings { }`.
+@objc(SoundpaneApplication)
+final class SoundpaneApplication: NSApplication {
+  @objc func showSettingsWindow(_ sender: Any?) {
+    MainActor.assumeIsolated {
+      SoundpanePreferences.open()
+    }
+  }
+
+  @objc func showPreferencesWindow(_ sender: Any?) {
+    showSettingsWindow(sender)
+  }
+}
 
 @main
-struct SoundpaneApp: App {
-    @NSApplicationDelegateAdaptor(SoundpaneDelegate.self) private var delegate
-
-    var body: some Scene {
-        // Settings UI is shown only via SettingsWindowController (menu bar / ⚙).
-        Settings {
-            EmptyView()
-        }
-    }
+enum SoundpaneMain {
+  static func main() {
+    _ = SoundpaneApplication.shared
+    let app = NSApplication.shared
+    app.delegate = SoundpaneDelegate.shared
+    app.run()
+  }
 }
 
 @MainActor
 final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
-    private(set) var model: SoundpaneModel?
-    private var menuBar: MenuBarController?
+  static let shared = SoundpaneDelegate()
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        if ApplicationsFolderInstall.relocateToApplicationsIfNeeded() {
-            return
-        }
-        NSApp.setActivationPolicy(.accessory)
-        AppBundleIcon.installAsApplicationIcon()
-        let model = SoundpaneModel(
-            store: SettingsStore(),
-            engine: CoreAudioRoutingEngine(),
-            system: CoreAudioSystem()
-        )
-        self.model = model
-        AppModelHolder.install(model)
-        menuBar = MenuBarController(model: model)
-        NotificationCenter.default.addObserver(
-            forName: AudioCapturePermission.grantedNotification,
-            object: nil,
-            queue: .main
-        ) { [weak model] _ in
-            model?.refresh()
-        }
-        NotificationCenter.default.addObserver(
-            forName: UsageLicenseGate.acceptedNotification,
-            object: nil,
-            queue: .main
-        ) { [weak model] _ in
-            AudioCapturePermission.requestOnLaunchIfNeeded()
-            model?.refresh()
-            model?.updates.checkOnLaunchIfNeeded()
-        }
-        if UsageLicenseGate.isAccepted {
-            AudioCapturePermission.requestOnLaunchIfNeeded()
-            model.refresh()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                model.updates.checkOnLaunchIfNeeded()
-            }
-        } else {
-            UsageLicenseWindowController.shared.presentRequiredIfNeeded()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                guard !UsageLicenseGate.isAccepted else { return }
-                UsageLicenseWindowController.shared.presentRequired()
-            }
-        }
+  private(set) var model: SoundpaneModel?
+  private var menuBar: MenuBarController?
 
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: nil,
-            queue: .main
-        ) { notification in
-            guard let window = notification.object as? NSWindow else { return }
-            guard AppWindows.isSettingsWindow(window) || window.title == "Soundpane" else { return }
-            DispatchQueue.main.async {
-                AppWindowPresentation.restoreAccessoryIfIdle()
-            }
-        }
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    if ApplicationsFolderInstall.relocateToApplicationsIfNeeded() {
+      return
+    }
+    NSApp.setActivationPolicy(.accessory)
+    AppBundleIcon.installAsApplicationIcon()
+    let model = SoundpaneModel(
+      store: SettingsStore(),
+      engine: CoreAudioRoutingEngine(),
+      system: CoreAudioSystem()
+    )
+    self.model = model
+    AppModelHolder.install(model)
+    menuBar = MenuBarController(model: model)
+    NotificationCenter.default.addObserver(
+      forName: AudioCapturePermission.grantedNotification,
+      object: nil,
+      queue: .main
+    ) { [weak model] _ in
+      model?.refresh()
+    }
+    NotificationCenter.default.addObserver(
+      forName: UsageLicenseGate.acceptedNotification,
+      object: nil,
+      queue: .main
+    ) { [weak model] _ in
+      AudioCapturePermission.requestOnLaunchIfNeeded()
+      model?.refresh()
+      model?.updates.checkOnLaunchIfNeeded()
+    }
+    if UsageLicenseGate.isAccepted {
+      AudioCapturePermission.requestOnLaunchIfNeeded()
+      model.refresh()
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        model.updates.checkOnLaunchIfNeeded()
+      }
+    } else {
+      UsageLicenseWindowController.shared.presentRequiredIfNeeded()
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+        guard !UsageLicenseGate.isAccepted else { return }
+        UsageLicenseWindowController.shared.presentRequired()
+      }
     }
 
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if UsageLicenseGate.isAccepted {
-            SoundpanePreferences.open()
-        } else {
-            UsageLicenseWindowController.shared.presentRequired()
-        }
-        return true
+    NotificationCenter.default.addObserver(
+      forName: NSWindow.willCloseNotification,
+      object: nil,
+      queue: .main
+    ) { notification in
+      guard let window = notification.object as? NSWindow else { return }
+      guard AppWindows.shouldReconcileActivationOnClose(window) else { return }
+      DispatchQueue.main.async {
+        AppWindowPresentation.reconcileActivationPolicy()
+      }
     }
 
-    func applicationWillTerminate(_ notification: Notification) {
-        model?.shutdown()
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didResignActiveNotification,
+      object: nil,
+      queue: .main
+    ) { _ in
+      DispatchQueue.main.async {
+        AppWindowPresentation.reconcileActivationPolicy()
+      }
     }
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    if UsageLicenseGate.isAccepted {
+      SoundpanePreferences.open()
+    } else {
+      UsageLicenseWindowController.shared.presentRequired()
+    }
+    return true
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    model?.shutdown()
+  }
 }
