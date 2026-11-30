@@ -33,7 +33,8 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard SettingsWindowController.shared.isVisible == false else { return }
+                guard !SettingsWindowController.shared.isVisible,
+                      !UsageLicenseWindowController.shared.isWindowVisible else { return }
                 self?.closePanelIfShown()
             }
         }
@@ -143,6 +144,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             return
         }
         guard UsageLicenseGate.isAccepted else {
+            closePanelImmediately()
             UsageLicenseWindowController.shared.presentRequired()
             return
         }
@@ -319,6 +321,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     @objc private func openSettings() {
         guard UsageLicenseGate.isAccepted else {
+            closePanelImmediately()
             UsageLicenseWindowController.shared.presentRequired()
             return
         }

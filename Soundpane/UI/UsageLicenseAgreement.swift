@@ -139,16 +139,25 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
 
     private func present(mode: Mode) {
         self.mode = mode
+        NotificationCenter.default.post(name: .soundpaneCloseMenuPopover, object: nil)
 
         if let window {
             rebuildContent(in: window, mode: mode)
-            AppWindowPresentation.centerOnActiveScreen(window)
-            AppWindowPresentation.presentKeyWindow(window)
+            showExistingWindow(window)
             return
         }
 
-        AppWindowPresentation.prepareForUserFacingWindow()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            self?.createAndShowWindow(mode: mode)
+        }
+    }
 
+    private func showExistingWindow(_ window: NSWindow) {
+        AppWindowPresentation.centerOnActiveScreen(window)
+        AppWindowPresentation.presentKeyWindow(window)
+    }
+
+    private func createAndShowWindow(mode: Mode) {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 520, height: 480),
             styleMask: mode == .required ? [.titled, .fullSizeContentView] : [.titled, .closable],
@@ -156,13 +165,13 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
             defer: false
         )
         window.title = "Soundpane"
+        window.contentMinSize = NSSize(width: 480, height: 400)
         window.isReleasedWhenClosed = false
+        window.hidesOnDeactivate = false
         window.delegate = self
         rebuildContent(in: window, mode: mode)
         self.window = window
-
-        AppWindowPresentation.centerOnActiveScreen(window)
-        AppWindowPresentation.presentKeyWindow(window)
+        showExistingWindow(window)
     }
 
     private func rebuildContent(in window: NSWindow, mode: Mode) {
