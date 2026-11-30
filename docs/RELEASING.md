@@ -36,20 +36,40 @@ Output: `dist/SoundPane-<MARKETING_VERSION>-Release-Sandboxed.zip`.
 | `APPLE_NOTARY_ISSUER_ID` | Issuer ID |
 | `APPLE_NOTARY_KEY_PATH` | Path to `.p8` on the runner (write from a secret in the workflow) |
 
-## GitHub Actions secrets (one-time)
+## GitHub Environment `release` (CI secrets)
 
-From the repo root, with `gh auth login` and your Developer ID cert in the login keychain:
+The Release workflow uses the **`release`** [GitHub Environment](https://docs.github.com/en/actions/deployment/targeting-different-environments/using-environments-for-deployment). Store signing and notary values there as **Secrets** (never Variables — those are plain text).
+
+### App-specific password (SoundPane)
+
+After you create a password at [account.apple.com](https://account.apple.com) (Sign-In and Security → App-Specific Passwords), put it in the environment:
 
 ```bash
-# optional: NOTARYTOOL_PROFILE=your-notarytool-profile
-./scripts/setup-github-secrets.sh
+chmod +x scripts/gh-env-release-secret.sh
+
+# Interactive (recommended — nothing in shell history):
+./scripts/gh-env-release-secret.sh APPLE_APP_SPECIFIC_PASSWORD
+
+# Or one line (avoid storing in ~/.bash_history if paranoid):
+gh secret set APPLE_APP_SPECIFIC_PASSWORD -R laszlo-farkas/soundpane -e release
 ```
 
-This sets repository secrets via `gh secret set` (nothing sensitive is committed).
+Same for other release secrets (add `-e release`):
+
+```bash
+gh secret set APPLE_ID -R laszlo-farkas/soundpane -e release
+gh secret set APPLE_DEVELOPER_TEAM_ID -R laszlo-farkas/soundpane -e release
+gh secret set SOUNDPANE_SIGN_IDENTITY -R laszlo-farkas/soundpane -e release
+gh secret set APPLE_CERTIFICATE_BASE64 -R laszlo-farkas/soundpane -e release
+gh secret set APPLE_CERTIFICATE_PASSWORD -R laszlo-farkas/soundpane -e release
+gh secret set KEYCHAIN_PASSWORD -R laszlo-farkas/soundpane -e release
+```
+
+Signing cert (one-time): `./scripts/setup-github-secrets.sh` then copy each secret to the environment with `-e release`, or re-run that script after we add `-e` support.
 
 ## GitHub Actions (tag push)
 
-Pushing a tag `v*` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml). Configure these **repository secrets** before relying on signed/notarized CI builds:
+Pushing a tag `v*` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml). Configure these on the **`release` environment** (repository-level secrets also work as fallback, but prefer the environment):
 
 - `APPLE_CERTIFICATE_BASE64`
 - `APPLE_CERTIFICATE_PASSWORD`

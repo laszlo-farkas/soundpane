@@ -1,0 +1,4 @@
+literal:YOUR_DEVELOPER_ID_SIGN_IDENTITY==>YOUR_DEVELOPER_ID_SIGN_IDENTITY
+literal:DEVELOPMENT_TEAM = "";==>DEVELOPMENT_TEAM = "";
+literal:--team-id YOUR_TEAM_ID==>--team-id YOUR_TEAM_ID
+literal:NOTARYTOOL_PROFILE=<your-keychain-profile>==>NOTARYTOOL_PROFILE=<your-keychain-profile>
