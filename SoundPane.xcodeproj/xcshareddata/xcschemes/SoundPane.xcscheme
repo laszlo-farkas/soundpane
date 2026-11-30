@@ -15,8 +15,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000046"
-               BuildableName = "SoundPane.app"
-               BlueprintName = "SoundPane"
+               BuildableName = "Soundpane.app"
+               BlueprintName = "Soundpane"
                ReferencedContainer = "container:SoundPane.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -69,8 +69,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A10000000000000000000046"
-            BuildableName = "SoundPane.app"
-            BlueprintName = "SoundPane"
+            BuildableName = "Soundpane.app"
+            BlueprintName = "Soundpane"
             ReferencedContainer = "container:SoundPane.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -86,8 +86,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A10000000000000000000046"
-            BuildableName = "SoundPane.app"
-            BlueprintName = "SoundPane"
+            BuildableName = "Soundpane.app"
+            BlueprintName = "Soundpane"
             ReferencedContainer = "container:SoundPane.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

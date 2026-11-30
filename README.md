@@ -8,7 +8,7 @@
 
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)
 ![CI](https://img.shields.io/github/actions/workflow/status/laszlo-farkas/soundpane/soundpane.yml?branch=main&label=CI)
-![Release](https://github.com/laszlo-farkas/soundpane/actions/workflows/release.yml/badge.svg)
+![Release](https://img.shields.io/github/actions/workflow/status/laszlo-farkas/soundpane/release.yml?branch=main&label=Release)
 ![macOS](https://img.shields.io/badge/macOS-14.2%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-5-FA7343?logo=swift&logoColor=white)
 ![Version](https://img.shields.io/github/v/release/laszlo-farkas/soundpane?label=version)
