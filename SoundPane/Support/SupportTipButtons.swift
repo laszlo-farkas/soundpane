@@ -9,7 +9,7 @@ enum SupportTipButtons {
             Button {
                 SupportLinks.openBuyCoffee()
             } label: {
-                label(icon: "cup.and.saucer.fill", title: "Buy me a coffee")
+                label(icon: "cup.and.saucer.fill", title: "Buy me a coffee (5 Ft)")
             }
             .buttonStyle(SupportTipButtonStyle(background: coffeeOrange))
             .accessibilityLabel("Buy me a coffee on PayPal")
@@ -21,7 +21,7 @@ enum SupportTipButtons {
             Button {
                 SupportLinks.openBuyBeer()
             } label: {
-                label(icon: "mug.fill", title: "Buy me a beer")
+                label(icon: "mug.fill", title: "Buy me a beer (8 Ft)")
             }
             .buttonStyle(SupportTipButtonStyle(background: beerAmber))
             .accessibilityLabel("Buy me a beer on PayPal")
@@ -35,9 +35,6 @@ enum SupportTipButtons {
             Text(title)
                 .font(.body.weight(.semibold))
             Spacer(minLength: 0)
-            Image(systemName: "arrow.up.right")
-                .font(.caption.weight(.bold))
-                .opacity(0.85)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 16)

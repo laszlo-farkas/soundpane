@@ -22,12 +22,12 @@
 
 <p><sub>Free and open source. Tips help me maintain releases, signing, and macOS compatibility for this repo.</sub></p>
 
-<a href="https://paypal.me/laszlofarkas78/5">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
+<a href="https://paypal.me/laszlofarkas78/5HUF">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-5%20Ft-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee (5 Ft)">
 </a>
 &nbsp;
-<a href="https://paypal.me/laszlofarkas78/8">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
+<a href="https://paypal.me/laszlofarkas78/8HUF">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-8%20Ft-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer (8 Ft)">
 </a>
 
 <br>
@@ -122,12 +122,12 @@ Run the **SoundPane** scheme on macOS 14.2 or later, signed as you ship it. Conf
 
 Optional tips via PayPal. The same buttons appear at the top of this page and in the app under **Settings > Support** (panel gear or context menu > Settings...). The volume panel stays free of donate buttons.
 
-<a href="https://paypal.me/laszlofarkas78/5">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
+<a href="https://paypal.me/laszlofarkas78/5HUF">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-5%20Ft-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee (5 Ft)">
 </a>
 &nbsp;
-<a href="https://paypal.me/laszlofarkas78/8">
-  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
+<a href="https://paypal.me/laszlofarkas78/8HUF">
+  <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-8%20Ft-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer (8 Ft)">
 </a>
 
 ## License

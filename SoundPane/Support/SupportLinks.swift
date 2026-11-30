@@ -3,8 +3,8 @@ import Foundation
 
 enum SupportLinks {
     private static let handle = "laszlofarkas78"
-    private static let coffeeAmount = "5"
-    private static let beerAmount = "8"
+    private static let coffeeAmount = "5HUF"
+    private static let beerAmount = "8HUF"
 
     private static func url(amount: String) -> URL {
         URL(string: "https://paypal.me/\(handle)/\(amount)")!
@@ -14,10 +14,17 @@ enum SupportLinks {
     static let beerURL = url(amount: beerAmount)
 
     static func openBuyCoffee() {
-        NSWorkspace.shared.open(coffeeURL)
+        openInBrowser(coffeeURL)
     }
 
     static func openBuyBeer() {
-        NSWorkspace.shared.open(beerURL)
+        openInBrowser(beerURL)
+    }
+
+    /// Default browser, frontmost window (new tab when the browser supports it, not a separate app window).
+    private static func openInBrowser(_ url: URL) {
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        NSWorkspace.shared.open(url, configuration: config)
     }
 }
