@@ -1,4 +1,5 @@
 import AppKit
+import AudioToolbox
 import CoreAudio
 import Darwin
 import Foundation
@@ -61,6 +62,7 @@ final class CoreAudioSystem: SystemAudioProviding {
     private var systemListeners: [Listener] = []
     private var processListeners: [AudioObjectID: Listener] = [:]
     private var headphoneListeners: [AudioObjectID: Listener] = [:]
+    private var volumeListeners: [AudioObjectID: [Listener]] = [:]
 
     func start(onChange: @escaping () -> Void) {
         handler = onChange
@@ -177,6 +179,7 @@ final class CoreAudioSystem: SystemAudioProviding {
     func outputDeviceControls(defaultOutputUID: String?) -> [OutputDeviceControlState] {
         let snapshots = outputDevices()
         refreshHeadphoneListeners(for: snapshots)
+        refreshVolumeListeners(for: snapshots)
         return snapshots.map { snapshot in
             let deviceID = CoreAudioProperty.deviceID(forUID: snapshot.uid)
             let levels = deviceID.flatMap { SystemVolumeControl.read(deviceID: $0) }
@@ -380,6 +383,44 @@ final class CoreAudioSystem: SystemAudioProviding {
         processListeners.removeAll()
         headphoneListeners.values.forEach { $0.remove() }
         headphoneListeners.removeAll()
+        volumeListeners.values.flatMap { $0 }.forEach { $0.remove() }
+        volumeListeners.removeAll()
+    }
+
+    private func refreshVolumeListeners(for devices: [OutputDeviceSnapshot]) {
+        let wanted = Set(devices.compactMap { CoreAudioProperty.deviceID(forUID: $0.uid) })
+        for (deviceID, listeners) in volumeListeners where !wanted.contains(deviceID) {
+            listeners.forEach { $0.remove() }
+            volumeListeners.removeValue(forKey: deviceID)
+        }
+        let watches: [(AudioObjectPropertySelector, AudioObjectPropertyScope, UInt32)] = [
+            (kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain),
+            (kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, 0),
+            (kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain),
+            (kAudioDevicePropertyVolumeScalar, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain),
+            (kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput, 0),
+            (kAudioDevicePropertyMute, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain),
+            (kAudioDevicePropertyMute, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain),
+        ]
+        for deviceID in wanted where volumeListeners[deviceID] == nil {
+            var installed: [Listener] = []
+            for (selector, scope, element) in watches {
+                var address = AudioObjectPropertyAddress(
+                    mSelector: selector,
+                    mScope: scope,
+                    mElement: element
+                )
+                let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                    self?.emit(immediate: true)
+                }
+                let status = AudioObjectAddPropertyListenerBlock(deviceID, &address, DispatchQueue.main, block)
+                guard status == noErr else { continue }
+                installed.append(Listener(objectID: deviceID, address: address, block: block))
+            }
+            if !installed.isEmpty {
+                volumeListeners[deviceID] = installed
+            }
+        }
     }
 
     private func refreshHeadphoneListeners(for devices: [OutputDeviceSnapshot]) {

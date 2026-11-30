@@ -47,10 +47,14 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
         ) { [weak model] _ in
             AudioCapturePermission.requestOnLaunchIfNeeded()
             model?.refresh()
+            model?.updates.checkOnLaunchIfNeeded()
         }
         if UsageLicenseGate.isAccepted {
             AudioCapturePermission.requestOnLaunchIfNeeded()
             model.refresh()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                model.updates.checkOnLaunchIfNeeded()
+            }
         } else {
             UsageLicenseWindowController.shared.presentRequiredIfNeeded()
         }

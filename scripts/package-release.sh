@@ -1,17 +1,30 @@
 #!/usr/bin/env bash
 # Build, Developer ID–sign, optionally notarize, and zip SoundPane for another Mac.
+# Secrets and signing identity come from the environment only — never commit them.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+
+if [[ -f "$ROOT/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT/.env"
+  set +a
+fi
 
 SCHEME="${SOUNDPANE_SCHEME:-SoundPane-Sandboxed}"
 CONFIG="${SOUNDPANE_CONFIGURATION:-Release-Sandboxed}"
 DERIVED="$ROOT/build/DerivedData"
 APP="$DERIVED/Build/Products/$CONFIG/SoundPane.app"
 DIST="$ROOT/dist"
-ZIP="$DIST/SoundPane-1.0-Release-Sandboxed.zip"
 NOTARY_PROFILE="${NOTARYTOOL_PROFILE:-}"
+
+TEAM="${APPLE_DEVELOPER_TEAM_ID:-${APPLE_DEVELOPMENT_TEAM:-}}"
+XCODE_EXTRA=()
+if [[ -n "$TEAM" ]]; then
+  XCODE_EXTRA+=(DEVELOPMENT_TEAM="$TEAM")
+fi
 
 echo "→ Building $SCHEME ($CONFIG) with Developer ID signing…"
 xcodebuild \
@@ -20,6 +33,7 @@ xcodebuild \
   -configuration "$CONFIG" \
   -destination 'platform=macOS' \
   -derivedDataPath "$DERIVED" \
+  "${XCODE_EXTRA[@]}" \
   build
 
 if [[ ! -d "$APP" ]]; then
@@ -27,7 +41,16 @@ if [[ ! -d "$APP" ]]; then
   exit 1
 fi
 
-SIGN_IDENTITY="${SOUNDPANE_SIGN_IDENTITY:-YOUR_DEVELOPER_ID_SIGN_IDENTITY}"
+MARKETING_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+ZIP="$DIST/SoundPane-${MARKETING_VERSION}-Release-Sandboxed.zip"
+
+if [[ -z "${SOUNDPANE_SIGN_IDENTITY:-}" ]]; then
+  echo "✗ Set SOUNDPANE_SIGN_IDENTITY to your full Developer ID Application identity name." >&2
+  echo "  See docs/RELEASING.md (local .env or GitHub Actions secrets)." >&2
+  exit 1
+fi
+SIGN_IDENTITY="$SOUNDPANE_SIGN_IDENTITY"
+
 echo "→ Re-signing for distribution (hardened runtime, secure timestamp)…"
 ENTS=$(mktemp -t soundpane-ents).plist
 codesign -d --entitlements :- "$APP" > "$ENTS" 2>/dev/null
@@ -47,26 +70,58 @@ rm -f "$ZIP"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 echo "→ Wrote $ZIP"
 
+notary_configured=false
 if [[ -n "$NOTARY_PROFILE" ]]; then
-  echo "→ Notarizing (profile: $NOTARY_PROFILE)…"
+  notary_configured=true
+elif [[ -n "${APPLE_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" && -n "${APPLE_DEVELOPER_TEAM_ID:-}" ]]; then
+  notary_configured=true
+elif [[ -n "${APPLE_NOTARY_KEY_ID:-}" && -n "${APPLE_NOTARY_ISSUER_ID:-}" && -n "${APPLE_NOTARY_KEY_PATH:-}" ]]; then
+  notary_configured=true
+fi
+
+if $notary_configured; then
+  echo "→ Notarizing…"
   SUBMIT=$(mktemp)
-  xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1 | tee "$SUBMIT"
-  if grep -q "status: Accepted" "$SUBMIT"; then
+  set +e
+  if [[ -n "$NOTARY_PROFILE" ]]; then
+    xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1 | tee "$SUBMIT"
+  elif [[ -n "${APPLE_ID:-}" ]]; then
+    xcrun notarytool submit "$ZIP" \
+      --apple-id "$APPLE_ID" \
+      --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+      --team-id "$APPLE_DEVELOPER_TEAM_ID" \
+      --wait 2>&1 | tee "$SUBMIT"
+  else
+    xcrun notarytool submit "$ZIP" \
+      --key "$APPLE_NOTARY_KEY_PATH" \
+      --key-id "$APPLE_NOTARY_KEY_ID" \
+      --issuer "$APPLE_NOTARY_ISSUER_ID" \
+      --wait 2>&1 | tee "$SUBMIT"
+  fi
+  NOTARY_EXIT=${PIPESTATUS[0]}
+  set -e
+  if [[ "$NOTARY_EXIT" -eq 0 ]] && grep -q "status: Accepted" "$SUBMIT"; then
     xcrun stapler staple "$APP"
     rm -f "$ZIP"
     ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
     echo "→ Stapled; updated $ZIP"
   else
     echo "✗ Notarization did not succeed. See log above." >&2
+    rm -f "$SUBMIT"
     exit 1
   fi
   rm -f "$SUBMIT"
 else
   echo ""
-  echo "Tip: For Gatekeeper on other Macs without right-click Open, notarize once:"
-  echo "  NOTARYTOOL_PROFILE=<your-keychain-profile> $0   # if aTerm notary keychain profile exists"
+  echo "Tip: For Gatekeeper on other Macs, notarize with one of:"
+  echo "  NOTARYTOOL_PROFILE=<your-keychain-profile> $0"
+  echo "  APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_DEVELOPER_TEAM_ID (see docs/RELEASING.md)"
 fi
 
 codesign -dv --verbose=4 "$APP" 2>&1 | rg -i "Authority|TeamIdentifier|runtime" || true
 echo ""
 echo "Done. Copy $ZIP to the other Mac, unzip, move SoundPane.app to Applications."
+
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  echo "zip_path=$ZIP" >>"$GITHUB_OUTPUT"
+fi

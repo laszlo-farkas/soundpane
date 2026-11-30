@@ -4,3 +4,13 @@ dist/
 DerivedData/
 *.xcuserstate
 xcuserdata/
+
+# Secrets and signing material (never commit)
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+AuthKey_*.p8

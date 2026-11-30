@@ -3,7 +3,7 @@ import CoreAudio
 import Foundation
 
 /// Reads and writes the output volume exposed by the menu bar / Control Center slider.
-/// Bluetooth devices often use `VirtualMainVolume` instead of `VolumeScalar` on element 0.
+/// The 3.5 mm jack and USB DACs often expose mute/volume on both output and global HAL elements.
 enum SystemVolumeControl {
     private enum ControlKind: Equatable {
         case virtualMain
@@ -12,54 +12,101 @@ enum SystemVolumeControl {
     }
 
     static func read(deviceID: AudioObjectID) -> (volume: Double, isMuted: Bool, canControlVolume: Bool)? {
-        if let writer = writableControl(on: deviceID) {
-            let volume = Double(readScalar(writer, deviceID: deviceID) ?? 0)
-            let isMuted = readMuted(deviceID) || volume <= 0.000_1
-            return (min(1, max(0, volume)), isMuted, true)
+        let uid = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceUID)
+        let writers = allWritableControls(on: deviceID)
+        let volume = presentationVolume(on: deviceID)
+        if let uid, volume > 0.000_1 {
+            OutputVolumeRecall.remember(uid: uid, volume: volume)
         }
-
-        guard let volume = readableScalar(on: deviceID) else { return nil }
-        let isMuted = readMuted(deviceID) || volume <= 0.000_1
-        return (min(1, max(0, Double(volume))), isMuted, false)
+        let isMuted = effectiveIsMuted(deviceID: deviceID, volume: volume)
+        if !writers.isEmpty {
+            return (volume, isMuted, true)
+        }
+        guard volume > 0 || isMuted || canSetMute(deviceID) else { return nil }
+        return (volume, isMuted, false)
     }
 
     static func setVolume(deviceID: AudioObjectID, volume: Double) -> Bool {
-        guard let writer = writableControl(on: deviceID) else { return false }
+        let writers = allWritableControls(on: deviceID)
+        guard !writers.isEmpty else { return false }
         let clamped = Float32(min(1, max(0, volume)))
-        if clamped > 0 {
-            _ = setMuted(deviceID: deviceID, isMuted: false)
+        if clamped > 0.000_1,
+           let uid = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceUID) {
+            OutputVolumeRecall.remember(uid: uid, volume: Double(clamped))
         }
-        return writeScalar(writer, deviceID: deviceID, value: clamped)
+        if clamped > 0.000_1 {
+            _ = clearHardwareMute(deviceID)
+        }
+        return writers.contains { writeScalar($0, deviceID: deviceID, value: clamped) }
     }
 
+    /// Unmute must clear hardware mute and restore every software volume path (not only the first writable property).
     static func setMuted(deviceID: AudioObjectID, isMuted: Bool) -> Bool {
-        if canSetMute(deviceID) {
-            return CoreAudioProperty.setUInt32(
-                deviceID,
-                kAudioDevicePropertyMute,
-                value: isMuted ? 1 : 0,
-                scope: kAudioObjectPropertyScopeOutput,
-                element: 0
-            ) || CoreAudioProperty.setUInt32(
-                deviceID,
-                kAudioDevicePropertyMute,
-                value: isMuted ? 1 : 0,
-                scope: kAudioObjectPropertyScopeOutput,
-                element: kAudioObjectPropertyElementMain
-            )
+        let writers = allWritableControls(on: deviceID)
+        let uid = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceUID) ?? ""
+
+        if isMuted {
+            let current = presentationVolume(on: deviceID)
+            if current > 0.000_1, !uid.isEmpty {
+                OutputVolumeRecall.remember(uid: uid, volume: current)
+            }
+            let zeroed = writers.contains { writeScalar($0, deviceID: deviceID, value: 0) }
+            if zeroed { return true }
+            return setHardwareMute(deviceID, muted: true)
         }
-        guard let writer = writableControl(on: deviceID) else { return false }
-        return writeScalar(writer, deviceID: deviceID, value: isMuted ? 0 : 1)
+
+        var ok = setHardwareMute(deviceID, muted: false)
+        guard !writers.isEmpty else { return ok }
+        let current = presentationVolume(on: deviceID)
+        let target = Float32(OutputVolumeRecall.restoreTarget(uid: uid, current: current))
+        for writer in writers {
+            ok = writeScalar(writer, deviceID: deviceID, value: target) || ok
+        }
+        return ok
     }
 
-    private static func writableControl(on deviceID: AudioObjectID) -> ControlKind? {
+    private static func presentationVolume(on deviceID: AudioObjectID) -> Double {
+        let samples = volumeSamples(on: deviceID)
+        guard let peak = samples.max() else { return 0 }
+        return min(1, max(0, Double(peak)))
+    }
+
+    /// Jack outputs sometimes keep one scalar at zero after sleep while another path still reports level.
+    private static func volumeSamples(on deviceID: AudioObjectID) -> [Float32] {
+        var samples: [Float32] = []
+        if let virtualMain = readVirtualMain(deviceID) {
+            samples.append(virtualMain)
+        }
+        let scalars: [(AudioObjectPropertyScope, UInt32)] = [
+            (kAudioObjectPropertyScopeOutput, 0),
+            (kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain),
+            (kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain),
+        ]
+        for (scope, element) in scalars {
+            if let value = CoreAudioProperty.float32(
+                deviceID,
+                kAudioDevicePropertyVolumeScalar,
+                scope: scope,
+                element: element
+            ) {
+                samples.append(value)
+            }
+        }
+        if let pair = readStereoPair(deviceID) {
+            samples.append(pair)
+        }
+        return samples
+    }
+
+    private static func allWritableControls(on deviceID: AudioObjectID) -> [ControlKind] {
+        var kinds: [ControlKind] = []
         if CoreAudioProperty.isPropertySettable(
             deviceID,
             kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
             scope: kAudioObjectPropertyScopeOutput,
             element: kAudioObjectPropertyElementMain
         ) {
-            return .virtualMain
+            kinds.append(.virtualMain)
         }
 
         let channels: [(AudioObjectPropertyScope, UInt32)] = [
@@ -69,7 +116,10 @@ enum SystemVolumeControl {
         ]
         for (scope, element) in channels {
             if CoreAudioProperty.isPropertySettable(deviceID, kAudioDevicePropertyVolumeScalar, scope: scope, element: element) {
-                return .scalar(scope: scope, element: element)
+                let kind = ControlKind.scalar(scope: scope, element: element)
+                if !kinds.contains(kind) {
+                    kinds.append(kind)
+                }
             }
         }
 
@@ -84,35 +134,14 @@ enum SystemVolumeControl {
             scope: kAudioObjectPropertyScopeOutput,
             element: 2
         ) {
-            return .stereoPair
+            kinds.append(.stereoPair)
         }
 
-        return nil
+        return kinds
     }
 
     private static func readableScalar(on deviceID: AudioObjectID) -> Float32? {
-        if let main = readVirtualMain(deviceID) { return main }
-        if let center = readScalar(.scalar(scope: kAudioObjectPropertyScopeOutput, element: 0), deviceID: deviceID) {
-            return center
-        }
-        if let pair = readStereoPair(deviceID) { return pair }
-        return nil
-    }
-
-    private static func readScalar(_ kind: ControlKind, deviceID: AudioObjectID) -> Float32? {
-        switch kind {
-        case .virtualMain:
-            return readVirtualMain(deviceID)
-        case let .scalar(scope, element):
-            return CoreAudioProperty.float32(
-                deviceID,
-                kAudioDevicePropertyVolumeScalar,
-                scope: scope,
-                element: element
-            )
-        case .stereoPair:
-            return readStereoPair(deviceID)
-        }
+        volumeSamples(on: deviceID).max()
     }
 
     private static func writeScalar(_ kind: ControlKind, deviceID: AudioObjectID, value: Float32) -> Bool {
@@ -188,32 +217,70 @@ enum SystemVolumeControl {
         }
     }
 
+    private static func effectiveIsMuted(deviceID: AudioObjectID, volume: Double) -> Bool {
+        if readMuted(deviceID) { return true }
+        return volume <= 0.000_1
+    }
+
+    @discardableResult
+    private static func setHardwareMute(_ deviceID: AudioObjectID, muted: Bool) -> Bool {
+        writeHardwareMute(deviceID, muted: muted)
+    }
+
+    @discardableResult
+    private static func clearHardwareMute(_ deviceID: AudioObjectID) -> Bool {
+        setHardwareMute(deviceID, muted: false)
+    }
+
     private static func readMuted(_ deviceID: AudioObjectID) -> Bool {
-        (CoreAudioProperty.uint32(
-            deviceID,
-            kAudioDevicePropertyMute,
-            scope: kAudioObjectPropertyScopeOutput,
-            element: 0
-        ) ?? 0) != 0
-            || (CoreAudioProperty.uint32(
+        muteElements(deviceID).contains { scope, element in
+            (CoreAudioProperty.uint32(
                 deviceID,
                 kAudioDevicePropertyMute,
-                scope: kAudioObjectPropertyScopeOutput,
-                element: kAudioObjectPropertyElementMain
+                scope: scope,
+                element: element
             ) ?? 0) != 0
+        }
     }
 
     private static func canSetMute(_ deviceID: AudioObjectID) -> Bool {
-        CoreAudioProperty.isPropertySettable(
-            deviceID,
-            kAudioDevicePropertyMute,
-            scope: kAudioObjectPropertyScopeOutput,
-            element: 0
-        ) || CoreAudioProperty.isPropertySettable(
-            deviceID,
-            kAudioDevicePropertyMute,
-            scope: kAudioObjectPropertyScopeOutput,
-            element: kAudioObjectPropertyElementMain
-        )
+        muteElements(deviceID).contains { scope, element in
+            CoreAudioProperty.isPropertySettable(
+                deviceID,
+                kAudioDevicePropertyMute,
+                scope: scope,
+                element: element
+            )
+        }
+    }
+
+    private static func muteElements(_ deviceID: AudioObjectID) -> [(AudioObjectPropertyScope, UInt32)] {
+        [
+            (kAudioObjectPropertyScopeOutput, 0),
+            (kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain),
+            (kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain),
+        ]
+    }
+
+    @discardableResult
+    private static func writeHardwareMute(_ deviceID: AudioObjectID, muted: Bool) -> Bool {
+        let value: UInt32 = muted ? 1 : 0
+        var ok = false
+        for (scope, element) in muteElements(deviceID) {
+            guard CoreAudioProperty.isPropertySettable(
+                deviceID,
+                kAudioDevicePropertyMute,
+                scope: scope,
+                element: element
+            ) else { continue }
+            ok = CoreAudioProperty.setUInt32(
+                deviceID,
+                kAudioDevicePropertyMute,
+                value: value,
+                scope: scope,
+                element: element
+            ) || ok
+        }
+        return ok
     }
 }

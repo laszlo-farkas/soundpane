@@ -2,6 +2,11 @@ import XCTest
 
 @MainActor
 final class SoundPaneModelTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        UsageLicenseGate.accept()
+    }
+
     func testSpotifyAt40AndZoomOnHeadphones() {
         let harness = Harness()
         harness.system.deviceList = [harness.speakers, harness.headphones]
@@ -75,6 +80,7 @@ final class SoundPaneModelTests: XCTestCase {
         model.setMuted(bundleID: "com.spotify.client", isMuted: true)
 
         harness.system.processList = []
+        harness.clock.date = harness.clock.date.addingTimeInterval(AudioSessionModel.processObjectHoldInterval + 0.1)
         model.refresh()
         XCTAssertEqual(harness.engine.applied.last, [])
         XCTAssertEqual(model.rows.map(\.bundleID), ["com.spotify.client"])
@@ -161,6 +167,21 @@ final class SoundPaneModelTests: XCTestCase {
         let second = harness.makeModel()
         XCTAssertEqual(second.rows.first?.setting.volume, 0.4)
         XCTAssertEqual(harness.engine.applied.last?.first?.bundleID, "com.spotify.client")
+    }
+
+    func testDefaultOutputChangeDoesNotResyncUnchangedRoutes() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers, harness.headphones]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("us.zoom.xos", "zoom.us")]
+        let model = harness.makeModel()
+        model.setOutputDevice(bundleID: "us.zoom.xos", uid: harness.headphones.uid, name: harness.headphones.name)
+        let syncsAfterRoute = harness.engine.syncCount
+
+        harness.system.defaultUID = harness.headphones.uid
+        harness.system.emit()
+        XCTAssertEqual(harness.engine.applied.last?.first?.outputDeviceUID, harness.headphones.uid)
+        XCTAssertEqual(harness.engine.syncCount, syncsAfterRoute)
     }
 
     func testAppBoostDoesNotDuckMasterVolume() {

@@ -20,6 +20,8 @@ final class SoundPaneModel: ObservableObject {
     @Published private(set) var outputMeterLevels: [String: Double] = [:]
     @Published var isAddingApp = false
 
+    let updates = UpdateCoordinator()
+
     private let session: AudioSessionModel
     private let store: SettingsStore
     private let engine: AudioRoutingEngine
@@ -219,6 +221,7 @@ final class SoundPaneModel: ObservableObject {
         sleeping = false
         forceEngineSync = true
         refresh()
+        refreshOutputControls()
     }
 
     func shutdown() {

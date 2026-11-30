@@ -179,7 +179,7 @@ private struct AppAudioRow: View {
                     get: { row.setting.volume },
                     set: { model.setVolume(bundleID: row.bundleID, volume: $0) }
                 ),
-                isEnabled: !row.setting.isMuted,
+                isEnabled: true,
                 maximum: AppAudioSetting.maxVolume,
                 meterLevel: row.isProducingAudio ? (model.appMeterLevels[row.bundleID] ?? 0) : 0
             ) {

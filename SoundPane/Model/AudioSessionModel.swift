@@ -3,8 +3,10 @@ import Foundation
 
 final class AudioSessionModel {
     static let defaultRecentWindow: TimeInterval = 180
-    /// Keeps an active process tap across brief HAL churn while audio is still playing (default output changes, BT setup).
-    static let routeHoldInterval: TimeInterval = 1
+    /// Brief `isRunningOutput` false gaps while a tap is active (common on AirPods / Bluetooth).
+    static let processObjectHoldInterval: TimeInterval = 1
+    /// Keeps explicit per-device routes alive after playback pauses (Bluetooth silence between chunks).
+    static let routeHoldInterval: TimeInterval = 2
 
     let recentWindow: TimeInterval
     private(set) var settings: [String: AppAudioSetting]
@@ -26,7 +28,12 @@ final class AudioSessionModel {
     }
 
     func setVolume(bundleID: String, volume: Double) {
-        update(bundleID) { $0.volume = volume }
+        update(bundleID) {
+            $0.volume = volume
+            if volume > 0 {
+                $0.isMuted = false
+            }
+        }
     }
 
     func setMuted(bundleID: String, isMuted: Bool) {
@@ -240,17 +247,23 @@ final class AudioSessionModel {
         if entry.isProducingAudio, !entry.processObjectIDs.isEmpty {
             return entry.processObjectIDs
         }
-        // Hold is only for apps explicitly routed away from the system default (e.g. AirPods during output churn).
-        guard setting(for: entry.bundleID).outputDeviceUID != nil else { return [] }
-        guard isWithinRouteHold(entry, now: now), !entry.heldProcessObjectIDs.isEmpty else {
+        let setting = setting(for: entry.bundleID)
+        let hold = holdInterval(for: setting)
+        guard hold > 0, isWithinProcessHold(entry, now: now, interval: hold), !entry.heldProcessObjectIDs.isEmpty else {
             return []
         }
         return entry.heldProcessObjectIDs
     }
 
-    private func isWithinRouteHold(_ entry: TrackedApp, now: Date) -> Bool {
+    private func holdInterval(for setting: AppAudioSetting) -> TimeInterval {
+        if setting.isPassthrough { return 0 }
+        if setting.outputDeviceUID != nil { return Self.routeHoldInterval }
+        return Self.processObjectHoldInterval
+    }
+
+    private func isWithinProcessHold(_ entry: TrackedApp, now: Date, interval: TimeInterval) -> Bool {
         guard let last = entry.lastProducedAt else { return false }
-        return now.timeIntervalSince(last) <= Self.routeHoldInterval
+        return now.timeIntervalSince(last) <= interval
     }
 
     private func update(_ bundleID: String, _ change: (inout AppAudioSetting) -> Void) {

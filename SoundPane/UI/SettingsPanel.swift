@@ -3,9 +3,15 @@ import SwiftUI
 
 struct SettingsPanel: View {
     @ObservedObject var model: SoundPaneModel
+    @ObservedObject private var updates: UpdateCoordinator
     @State private var launchAtLogin = false
     @State private var pinnedDropTarget: String?
     @State private var draggingPinnedBundleID: String?
+
+    init(model: SoundPaneModel) {
+        _model = ObservedObject(wrappedValue: model)
+        _updates = ObservedObject(wrappedValue: model.updates)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -20,8 +26,24 @@ struct SettingsPanel: View {
                 }
 
                 Section {
+                    updateSection
+                } header: {
+                    Text("Updates")
+                }
+
+                Section {
                     Button("Terms of Use & Hearing Safety…") {
                         UsageLicenseWindowController.shared.presentForReview()
+                    }
+                    Button {
+                        SupportLinks.openBuyCoffee()
+                    } label: {
+                        Label("Buy me a coffee", systemImage: "cup.and.saucer.fill")
+                    }
+                    Button {
+                        SupportLinks.openBuyBeer()
+                    } label: {
+                        Label("Buy me a beer", systemImage: "mug.fill")
                     }
                 }
 
@@ -57,6 +79,50 @@ struct SettingsPanel: View {
         }
         .onAppear {
             launchAtLogin = model.launchAtLogin
+        }
+    }
+
+    @ViewBuilder
+    private var updateSection: some View {
+        switch updates.status {
+        case .idle:
+            Text("SoundPane checks GitHub Releases for updates.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        case .checking:
+            Text("Checking for updates…")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        case .upToDate:
+            Text("You have the latest release (\(BuildInfo.marketingVersion)).")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        case let .available(offer):
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Version \(offer.version) is available (you have \(BuildInfo.marketingVersion)).")
+                    .font(.subheadline)
+                if let notes = offer.releaseNotes {
+                    Text(notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(4)
+                }
+                HStack {
+                    Button("Download") {
+                        updates.openDownload(for: offer)
+                    }
+                    Button("Release notes") {
+                        updates.openReleasePage(for: offer)
+                    }
+                }
+            }
+        case let .failed(message):
+            Text("Could not check for updates: \(message)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        Button("Check for Updates…") {
+            updates.checkForUpdates(userInitiated: true)
         }
     }
 

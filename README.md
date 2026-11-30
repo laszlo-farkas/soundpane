@@ -4,9 +4,21 @@ SoundPane is a menu bar app for macOS 14.2 and later. It sets a volume for each 
 
 It does this with Core Audio process taps. There is no kernel extension, no virtual audio device, and no extra driver. For an app you have adjusted, SoundPane taps that app's output, silences the original while the tap is playing, applies your volume, and plays the result on the device you picked. At 100%, unmuted, on the system output, the app is left alone.
 
-## Run
+## Install
 
-Open `SoundPane.xcodeproj` and run the **SoundPane** scheme. On first launch, macOS asks for permission to capture system audio. Allow SoundPane under **System Settings › Privacy & Security › System Audio Recording Only**. The name of that pane can vary slightly by macOS version. Audio is not recorded or saved.
+Requires **macOS 14.2** or later.
+
+1. Download the latest **`SoundPane-1.0-Release-Sandboxed.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
+2. Unzip, then move **SoundPane.app** into **Applications**.
+3. Open SoundPane. Allow **System Settings › Privacy & Security › System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
+
+The release build is Developer ID–signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
+
+SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings…** and **Quit SoundPane**.
+
+## Develop
+
+Open `SoundPane.xcodeproj` and run the **SoundPane** scheme.
 
 To run the latest **App Store-shaped** sandbox build from the terminal (stops any running copy, rebuilds, relaunches):
 
@@ -16,17 +28,16 @@ To run the latest **App Store-shaped** sandbox build from the terminal (stops an
 
 That uses the **SoundPane-Sandboxed** scheme and **Debug-Sandboxed**. Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` (for example `Release-Sandboxed`).
 
-A **Developer ID–signed** zip for another Mac (Release-Sandboxed):
+A **Developer ID–signed** zip for another Mac (Release-Sandboxed). Signing credentials are **environment variables only** (local `.env` or GitHub Actions secrets) — see [`docs/RELEASING.md`](docs/RELEASING.md):
 
 ```bash
+cp .env.example .env   # fill in SOUNDPANE_SIGN_IDENTITY + team ID locally
 ./scripts/package-release.sh
 ```
 
-Output: `dist/SoundPane-1.0-Release-Sandboxed.zip`. Optional notarization: set up `xcrun notarytool store-credentials`, then `NOTARYTOOL_PROFILE=notarytool ./scripts/package-release.sh`.
+Output: `dist/SoundPane-<version>-Release-Sandboxed.zip`.
 
 In Debug builds the panel footer shows **Debug** and the time the binary was last built so you can confirm you are not looking at an old process.
-
-SoundPane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings…** and **Quit SoundPane**.
 
 ```bash
 xcodebuild -project SoundPane.xcodeproj -scheme SoundPane -destination 'platform=macOS' test CODE_SIGNING_ALLOWED=NO

@@ -120,6 +120,8 @@ private final class LiveRoute {
     private var bufferOffset: UInt32 = 0
     private var tapChannelCount: UInt32 = 0
     private var capturedRate: Float64 = 0
+    private var isBluetoothRoute = false
+    private var lastSyncedOutputScalar: Float = 1
     private var retired = false
     private var watchers: [DeviceWatcher] = []
     private let logger: Logger
@@ -164,7 +166,27 @@ private final class LiveRoute {
         // Sample rate / stream format can flicker when another device becomes the system default.
         // Rebuilding over the same output tears down the process tap and briefly unmutes the app on
         // the system default, so we only re-route when the target device or capture set changes.
+        if isBluetoothRoute, bluetoothRouteNeedsRebuild() {
+            return false
+        }
         return true
+    }
+
+    /// AirPods/BT often switch nominal rate after connect; a stale tap crackles until the route rebuilds.
+    private func bluetoothRouteNeedsRebuild() -> Bool {
+        guard hardwareDeviceID != kAudioObjectUnknown, tapID != kAudioObjectUnknown else { return true }
+        let currentRate = CoreAudioProperty.float64(hardwareDeviceID, kAudioDevicePropertyNominalSampleRate)
+            ?? CoreAudioProperty.streamFormat(hardwareDeviceID, scope: kAudioObjectPropertyScopeOutput)?.mSampleRate
+            ?? 0
+        if capturedRate > 0, currentRate > 0, abs(currentRate - capturedRate) > 0.5 {
+            return true
+        }
+        guard let tapFormat = CoreAudioProperty.tapFormat(tapID),
+              let outFormat = CoreAudioProperty.streamFormat(hardwareDeviceID, scope: kAudioObjectPropertyScopeOutput)
+        else {
+            return false
+        }
+        return abs(tapFormat.mSampleRate - outFormat.mSampleRate) > 0.5
     }
 
     func setGain(_ gain: Float) {
@@ -215,6 +237,7 @@ private final class LiveRoute {
             throw EngineFailure("The output device is not available, so this app was left on the system mix.", permission: false)
         }
         hardwareDeviceID = hardwareID
+        isBluetoothRoute = CoreAudioProperty.isBluetoothOutput(hardwareID)
 
         let description = CATapDescription(stereoMixdownOfProcesses: request.processObjectIDs.map { AudioObjectID($0) })
         description.uuid = UUID()
@@ -243,7 +266,7 @@ private final class LiveRoute {
             ],
             kAudioAggregateDeviceTapListKey as String: [
                 [
-                    kAudioSubTapDriftCompensationKey as String: true,
+                    kAudioSubTapDriftCompensationKey as String: !isBluetoothRoute,
                     kAudioSubTapUIDKey as String: tapUID,
                 ],
             ],
@@ -255,7 +278,8 @@ private final class LiveRoute {
             throw EngineFailure(context: "Output route", status: aggregateStatus)
         }
         aggregateID = createdAggregate
-        let bufferFrames: UInt32 = CoreAudioProperty.isBluetoothOutput(hardwareID) ? 1024 : 512
+        let bufferFrames: UInt32 = isBluetoothRoute ? 2_048 : 512
+        setPreferredBufferSize(bufferFrames, deviceID: hardwareID)
         setPreferredBufferSize(bufferFrames, deviceID: createdAggregate)
         try validateOutputFormat(createdAggregate)
 
@@ -266,7 +290,11 @@ private final class LiveRoute {
             throw EngineFailure("The audio format could not be read, so this app was left on the system mix.", permission: false)
         }
         capturedRate = CoreAudioProperty.float64(hardwareID, kAudioDevicePropertyNominalSampleRate) ?? outputFormat.mSampleRate
-        let coefficient = SampleRenderer.smoothingCoefficient(sampleRate: capturedRate > 0 ? capturedRate : placement.sampleRate)
+        let smoothSeconds = isBluetoothRoute ? 0.025 : 0.010
+        let coefficient = SampleRenderer.smoothingCoefficient(
+            sampleRate: capturedRate > 0 ? capturedRate : placement.sampleRate,
+            seconds: smoothSeconds
+        )
         soundpane_render_state_set_gain(state, request.gain)
         setCoefficient(coefficient)
 
@@ -394,14 +422,21 @@ private final class LiveRoute {
     private func syncOutputVolumeScalar() {
         guard hardwareDeviceID != kAudioObjectUnknown else { return }
         guard let control = SystemVolumeControl.read(deviceID: hardwareDeviceID) else {
+            lastSyncedOutputScalar = 1
             soundpane_render_state_set_output_scalar(state, 1)
             return
         }
         if control.isMuted || control.volume <= 0.000_1 {
+            lastSyncedOutputScalar = 1
             soundpane_render_state_set_output_scalar(state, 1)
             return
         }
-        soundpane_render_state_set_output_scalar(state, Float(min(1, control.volume)))
+        let scalar = Float(min(1, control.volume))
+        if isBluetoothRoute, abs(scalar - lastSyncedOutputScalar) < 0.02 {
+            return
+        }
+        lastSyncedOutputScalar = scalar
+        soundpane_render_state_set_output_scalar(state, scalar)
     }
 
     private func releaseState() {

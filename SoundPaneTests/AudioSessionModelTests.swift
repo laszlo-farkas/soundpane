@@ -53,13 +53,27 @@ final class AudioSessionModelTests: XCTestCase {
         XCTAssertFalse(routes.isEmpty)
     }
 
+    func testProcessObjectHoldKeepsSystemOutputRouteAcrossBriefSilence() {
+        let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "com.spotify.client", displayName: "Spotify")])
+        let now = Date(timeIntervalSince1970: 6_000)
+        model.ingest([playing("com.spotify.client", "Spotify")], now: now)
+        model.setVolume(bundleID: "com.spotify.client", volume: 0.5)
+        model.ingest([], now: now.addingTimeInterval(0.5))
+        let routes = model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now.addingTimeInterval(0.5))
+        XCTAssertEqual(routes.first?.processObjectIDs, [1])
+        XCTAssertEqual(routes.first?.outputDeviceUID, speakers.uid)
+
+        model.ingest([], now: now.addingTimeInterval(1.1))
+        XCTAssertTrue(model.routes(devices: [speakers], defaultOutputUID: speakers.uid, now: now.addingTimeInterval(1.1)).isEmpty)
+    }
+
     func testSavedRouteReturnsWhenTheAppPlaysAgain() {
         let model = AudioSessionModel(pinnedApps: [PinnedApp(bundleID: "us.zoom.xos", displayName: "zoom.us")])
         let now = Date(timeIntervalSince1970: 100)
         model.ingest([playing("us.zoom.xos", "zoom.us", id: 4)], now: now)
         model.setOutputDevice(bundleID: "us.zoom.xos", uid: headphones.uid, name: headphones.name)
-        model.ingest([], now: now.addingTimeInterval(2))
-        XCTAssertTrue(model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now.addingTimeInterval(2)).isEmpty)
+        model.ingest([], now: now.addingTimeInterval(2.1))
+        XCTAssertTrue(model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now.addingTimeInterval(2.1)).isEmpty)
 
         model.ingest([playing("us.zoom.xos", "zoom.us", id: 9, pid: 90)], now: now.addingTimeInterval(3))
         let routes = model.routes(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now.addingTimeInterval(3))
@@ -86,6 +100,16 @@ final class AudioSessionModelTests: XCTestCase {
         let backRow = model.rows(devices: [speakers, headphones], defaultOutputUID: speakers.uid, now: now).first
         XCTAssertNil(backRow?.fallbackNote)
         XCTAssertEqual(backRow?.outputPickerSelection, headphones.uid)
+    }
+
+    func testRaisingVolumeClearsAppMute() {
+        let model = AudioSessionModel()
+        let now = Date(timeIntervalSince1970: 8_000)
+        model.ingest([playing("com.spotify.client", "Spotify")], now: now)
+        model.setMuted(bundleID: "com.spotify.client", isMuted: true)
+        model.setVolume(bundleID: "com.spotify.client", volume: 0.35)
+        XCTAssertFalse(model.setting(for: "com.spotify.client").isMuted)
+        XCTAssertEqual(model.setting(for: "com.spotify.client").volume, 0.35, accuracy: 0.001)
     }
 
     func testFullScaleSystemOutputIsNotStored() {

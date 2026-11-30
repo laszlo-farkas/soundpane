@@ -138,7 +138,7 @@ private struct OutputDeviceControlRow: View {
             if device.canControlVolume {
                 ControlCenterVolumeSlider(
                     value: Binding(get: { device.volume }, set: onVolume),
-                    isEnabled: !device.isMuted,
+                    isEnabled: device.canControlVolume,
                     meterLevel: meterLevel
                 ) {
                     muteButton
