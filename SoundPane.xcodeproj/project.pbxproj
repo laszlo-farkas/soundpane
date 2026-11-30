@@ -68,6 +68,10 @@
 		A100000000000000000000D2 /* SupportLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D0 /* SupportLinks.swift */; };
 		A100000000000000000000F1 /* SupportTipButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F0 /* SupportTipButtons.swift */; };
 		A100000000000000000000F2 /* SupportTipButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F0 /* SupportTipButtons.swift */; };
+		A100000000000000000000F3 /* AppWindowPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F4 /* AppWindowPresentation.swift */; };
+		A100000000000000000000F5 /* AppWindowPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F4 /* AppWindowPresentation.swift */; };
+		A100000000000000000000F7 /* ApplicationsFolderInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F6 /* ApplicationsFolderInstall.swift */; };
+		A100000000000000000000F8 /* ApplicationsFolderInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F6 /* ApplicationsFolderInstall.swift */; };
 		A100000000000000000000E4 /* VersionCompare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E0 /* VersionCompare.swift */; };
 		A100000000000000000000E5 /* GitHubReleaseUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E1 /* GitHubReleaseUpdate.swift */; };
 		A100000000000000000000E6 /* VersionCompare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E0 /* VersionCompare.swift */; };
@@ -119,6 +123,8 @@
 		A100000000000000000000C3 /* OutputVolumeRecallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputVolumeRecallTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000D0 /* SupportLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportLinks.swift; sourceTree = "<group>"; };
 		A100000000000000000000F0 /* SupportTipButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportTipButtons.swift; sourceTree = "<group>"; };
+		A100000000000000000000F4 /* AppWindowPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindowPresentation.swift; sourceTree = "<group>"; };
+		A100000000000000000000F6 /* ApplicationsFolderInstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationsFolderInstall.swift; sourceTree = "<group>"; };
 		A100000000000000000000E0 /* VersionCompare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionCompare.swift; sourceTree = "<group>"; };
 		A100000000000000000000E1 /* GitHubReleaseUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubReleaseUpdate.swift; sourceTree = "<group>"; };
 		A100000000000000000000E2 /* VersionCompareTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionCompareTests.swift; sourceTree = "<group>"; };
@@ -245,6 +251,7 @@
 				A10000000000000000000095 /* MenuBarController.swift */,
 				A1000000000000000000009A /* SoundPanePreferences.swift */,
 				A1000000000000000000009D /* SettingsWindowController.swift */,
+				A100000000000000000000F4 /* AppWindowPresentation.swift */,
 				A100000000000000000000B9 /* UsageLicenseAgreement.swift */,
 			);
 			path = UI;
@@ -256,6 +263,7 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000008C /* LaunchAtLogin.swift */,
+				A100000000000000000000F6 /* ApplicationsFolderInstall.swift */,
 			);
 			path = System;
 			sourceTree = "<group>";
@@ -460,10 +468,12 @@
 				A100000000000000000000A0 /* BluetoothListeningMode.swift in Sources */,
 				A1000000000000000000008A /* AudioCapturePermission.swift in Sources */,
 				A1000000000000000000008D /* LaunchAtLogin.swift in Sources */,
+				A100000000000000000000F7 /* ApplicationsFolderInstall.swift in Sources */,
 				A10000000000000000000093 /* SettingsPanel.swift in Sources */,
 				A10000000000000000000096 /* MenuBarController.swift in Sources */,
 				A10000000000000000000099 /* SoundPanePreferences.swift in Sources */,
 				A1000000000000000000009C /* SettingsWindowController.swift in Sources */,
+				A100000000000000000000F3 /* AppWindowPresentation.swift in Sources */,
 				A100000000000000000000B5 /* UsageLicenseGate.swift in Sources */,
 				A100000000000000000000B8 /* UsageLicenseAgreement.swift in Sources */,
 				A100000000000000000000D1 /* SupportLinks.swift in Sources */,
@@ -500,10 +510,12 @@
 				A100000000000000000000A2 /* BluetoothListeningMode.swift in Sources */,
 				A1000000000000000000008B /* AudioCapturePermission.swift in Sources */,
 				A1000000000000000000008E /* LaunchAtLogin.swift in Sources */,
+				A100000000000000000000F8 /* ApplicationsFolderInstall.swift in Sources */,
 				A10000000000000000000094 /* SettingsPanel.swift in Sources */,
 				A10000000000000000000097 /* MenuBarController.swift in Sources */,
 				A1000000000000000000009B /* SoundPanePreferences.swift in Sources */,
 				A1000000000000000000009E /* SettingsWindowController.swift in Sources */,
+				A100000000000000000000F5 /* AppWindowPresentation.swift in Sources */,
 				A100000000000000000000B7 /* UsageLicenseGate.swift in Sources */,
 				A100000000000000000000BA /* UsageLicenseAgreement.swift in Sources */,
 				A100000000000000000000D2 /* SupportLinks.swift in Sources */,
@@ -567,7 +579,7 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = SoundPane;
 				SDKROOT = macosx;
@@ -591,7 +603,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;
@@ -641,7 +653,7 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = SoundPane;
 				SDKROOT = macosx;
@@ -663,7 +675,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;
@@ -714,7 +726,7 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = SoundPane;
 				SDKROOT = macosx;
@@ -738,7 +750,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;
@@ -790,7 +802,7 @@
 				INFOPLIST_FILE = "SoundPane/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane;
 				PRODUCT_NAME = SoundPane;
 				SDKROOT = macosx;
@@ -812,7 +824,7 @@
 				GENERATE_INFOPLIST_FILE = "YES";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.2;
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.0.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.laszlo-farkas.soundpane.tests;
 				PRODUCT_NAME = SoundPaneTests;
 				SDKROOT = macosx;

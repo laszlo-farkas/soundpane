@@ -115,6 +115,10 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var mode: Mode = .required
 
+    var isWindowVisible: Bool {
+        window?.isVisible == true
+    }
+
     private enum Mode {
         case required
         case review
@@ -138,13 +142,16 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
 
         if let window {
             rebuildContent(in: window, mode: mode)
-            bringToFront(window)
+            AppWindowPresentation.centerOnActiveScreen(window)
+            AppWindowPresentation.presentKeyWindow(window)
             return
         }
 
+        AppWindowPresentation.prepareForUserFacingWindow()
+
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 520, height: 480),
-            styleMask: mode == .required ? [.titled] : [.titled, .closable],
+            styleMask: mode == .required ? [.titled, .fullSizeContentView] : [.titled, .closable],
             backing: .buffered,
             defer: false
         )
@@ -154,12 +161,8 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
         rebuildContent(in: window, mode: mode)
         self.window = window
 
-        NSApp.setActivationPolicy(.regular)
-        DispatchQueue.main.async {
-            window.layoutIfNeeded()
-            self.centerOnMainScreen(window)
-            self.bringToFront(window)
-        }
+        AppWindowPresentation.centerOnActiveScreen(window)
+        AppWindowPresentation.presentKeyWindow(window)
     }
 
     private func rebuildContent(in window: NSWindow, mode: Mode) {
@@ -190,28 +193,11 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
 
     private func closeWindow(restoreAccessory: Bool) {
         window?.orderOut(nil)
-        if restoreAccessory, !SettingsWindowController.shared.isVisible {
-            NSApp.setActivationPolicy(.accessory)
+        if restoreAccessory {
+            DispatchQueue.main.async {
+                AppWindowPresentation.restoreAccessoryIfIdle()
+            }
         }
-    }
-
-    private func centerOnMainScreen(_ window: NSWindow) {
-        let screen = window.screen ?? NSScreen.main
-        guard let visible = screen?.visibleFrame else {
-            window.center()
-            return
-        }
-        let frame = window.frame
-        let origin = NSPoint(
-            x: visible.midX - frame.width / 2,
-            y: visible.midY - frame.height / 2
-        )
-        window.setFrameOrigin(origin)
-    }
-
-    private func bringToFront(_ window: NSWindow) {
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

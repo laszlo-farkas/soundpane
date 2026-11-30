@@ -112,12 +112,13 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     @objc private func handleStatusItemClick(_ sender: NSStatusBarButton) {
-        guard let event = NSApp.currentEvent else { return }
-        let isContextClick = event.type == .rightMouseUp
-            || (event.type == .leftMouseUp && event.modifierFlags.contains(.control))
-        if isContextClick {
-            presentContextMenu(on: sender)
-            return
+        if let event = NSApp.currentEvent {
+            let isContextClick = event.type == .rightMouseUp
+                || (event.type == .leftMouseUp && event.modifierFlags.contains(.control))
+            if isContextClick {
+                presentContextMenu(on: sender)
+                return
+            }
         }
         togglePanel(on: sender)
     }
@@ -132,9 +133,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             return
         }
         model.refresh()
+        NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: popoverAnchorRect(for: button), of: button, preferredEdge: .minY)
         schedulePopoverReposition(to: button)
-        installOutsideClickMonitors()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.installOutsideClickMonitors()
+        }
     }
 
     /// Re-anchor after SwiftUI lays out content (first open height is often wrong on the first frame).
@@ -231,7 +235,8 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         }
         localMouseDownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             MainActor.assumeIsolated {
-                self?.closePanelOnOutsideClick()
+                guard let self, self.popover.isShown else { return }
+                self.closePanelOnOutsideClick()
             }
             return event
         }

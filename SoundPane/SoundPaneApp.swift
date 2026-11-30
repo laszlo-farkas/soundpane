@@ -23,6 +23,9 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBarController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if ApplicationsFolderInstall.relocateToApplicationsIfNeeded() {
+            return
+        }
         NSApp.setActivationPolicy(.accessory)
         AppBundleIcon.installAsApplicationIcon()
         let model = SoundPaneModel(
@@ -57,7 +60,28 @@ final class SoundPaneDelegate: NSObject, NSApplicationDelegate {
             }
         } else {
             UsageLicenseWindowController.shared.presentRequiredIfNeeded()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                guard !UsageLicenseGate.isAccepted else { return }
+                UsageLicenseWindowController.shared.presentRequired()
+            }
         }
+
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            AppWindowPresentation.restoreAccessoryIfIdle()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if UsageLicenseGate.isAccepted {
+            SoundPanePreferences.open()
+        } else {
+            UsageLicenseWindowController.shared.presentRequired()
+        }
+        return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {
