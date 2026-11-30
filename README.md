@@ -18,6 +18,10 @@
 ![App Sandbox](https://img.shields.io/badge/App%20Sandbox-enabled-34C759)
 ![Signed](https://img.shields.io/badge/signed-Developer%20ID%20%2B%20notarized-success)
 
+<br>
+
+<p><sub>Free and open source. Tips help me maintain releases, signing, and macOS compatibility for this repo.</sub></p>
+
 <a href="https://paypal.me/laszlofarkas78/5">
   <img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-$5-FF8406?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee ($5)">
 </a>
@@ -26,7 +30,13 @@
   <img src="https://img.shields.io/badge/Buy%20me%20a%20beer-$8-D48E27?style=for-the-badge&logo=beer&logoColor=white" alt="Buy me a beer ($8)">
 </a>
 
-[Install](#install) · [Using the panel](#what-the-panel-does) · [Develop](#develop) · [Support](#support) · [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest)
+<br>
+
+<hr style="width: 55%; margin: 1.25em auto; border: 0; border-top: 1px solid #8b949e; opacity: 0.35;">
+
+<p>
+  <a href="#install">Install</a> · <a href="#what-the-panel-does">Using the panel</a> · <a href="#develop">Develop</a> · <a href="#support">Support</a> · <a href="https://github.com/laszlo-farkas/soundpane/releases/latest">Releases</a>
+</p>
 
 </div>
 
