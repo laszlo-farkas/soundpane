@@ -3,8 +3,8 @@ import Foundation
 
 enum SupportLinks {
     private static let handle = "laszlofarkas78"
-    private static let coffeeAmount = "5HUF"
-    private static let beerAmount = "8HUF"
+    private static let coffeeAmount = "5USD"
+    private static let beerAmount = "8USD"
 
     private static func url(amount: String) -> URL {
         URL(string: "https://paypal.me/\(handle)/\(amount)")!
