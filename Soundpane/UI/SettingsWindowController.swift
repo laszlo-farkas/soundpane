@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import os
 
 @MainActor
 enum AppModelHolder {
@@ -17,6 +18,7 @@ enum AppModelHolder {
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
   static let shared = SettingsWindowController()
+  private let logger = Logger(subsystem: "com.laszlo-farkas.soundpane", category: "windows")
 
   private(set) var window: NSWindow?
 
@@ -33,7 +35,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   }
 
   func present() {
-    guard let model = AppModelHolder.resolvedModel() else { return }
+    guard let model = AppModelHolder.resolvedModel() else {
+      logger.error("Settings presentation requested before model installation")
+      return
+    }
     let window = self.window ?? createWindow(model: model)
     AppWindowPresentation.centerOnActiveScreen(window)
     AppWindowPresentation.presentKeyWindow(window)

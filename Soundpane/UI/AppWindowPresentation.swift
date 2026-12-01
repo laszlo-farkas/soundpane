@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 @MainActor
 enum AppWindows {
@@ -36,8 +37,11 @@ enum AppWindows {
 
 @MainActor
 enum AppWindowPresentation {
+  private static let logger = Logger(subsystem: "com.laszlo-farkas.soundpane", category: "windows")
+
   static func prepareForUserFacingWindow() {
-    NSApp.setActivationPolicy(.regular)
+    let changed = NSApp.setActivationPolicy(.regular)
+    logger.info("Prepared app for window presentation; changedPolicy=\(changed, privacy: .public), policy=\(String(describing: NSApp.activationPolicy), privacy: .public)")
   }
 
   /// Screen where the user is working: key window, then main window, then pointer, then main display.
@@ -68,15 +72,30 @@ enum AppWindowPresentation {
   static func presentKeyWindow(_ window: NSWindow) {
     prepareForUserFacingWindow()
     NSApp.unhide(nil)
-    window.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
-    NSApp.activate(ignoringOtherApps: true)
-    NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+    window.collectionBehavior.formUnion([.moveToActiveSpace, .fullScreenAuxiliary])
+    window.layoutIfNeeded()
+
+    // Agent/menu-bar apps can still be deactivated during the accessory -> regular
+    // transition. Order the window unconditionally, then activate it after AppKit
+    // has applied the new policy. This is shared by Settings and the first-run terms.
+    window.orderFrontRegardless()
+    NSApp.activate()
+    NSRunningApplication.current.activate(options: [.activateAllWindows])
     window.makeKeyAndOrderFront(nil)
-    window.orderFront(nil)
-    DispatchQueue.main.async {
-      if window.isMiniaturized { window.deminiaturize(nil) }
-      NSApp.activate(ignoringOtherApps: true)
-      window.makeKeyAndOrderFront(nil)
+
+    for delay in [0.08, 0.3] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        guard window.isVisible else {
+          logger.error("Window did not become visible after activation; title=\(window.title, privacy: .public), policy=\(String(describing: NSApp.activationPolicy), privacy: .public)")
+          return
+        }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        NSApp.unhide(nil)
+        NSApp.activate()
+        window.orderFrontRegardless()
+        window.makeKeyAndOrderFront(nil)
+        logger.info("Presented window; title=\(window.title, privacy: .public), visible=\(window.isVisible, privacy: .public), key=\(window.isKeyWindow, privacy: .public), policy=\(String(describing: NSApp.activationPolicy), privacy: .public)")
+      }
     }
   }
 

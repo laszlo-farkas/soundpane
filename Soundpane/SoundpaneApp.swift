@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// Routes the app menu’s **Settings…** (`showSettingsWindow:`) to our window.
 /// Without this, switching to `.regular` shows an empty system settings window after removing SwiftUI `Settings { }`.
@@ -28,11 +29,13 @@ enum SoundpaneMain {
 @MainActor
 final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
   static let shared = SoundpaneDelegate()
+  private let logger = Logger(subsystem: "com.laszlo-farkas.soundpane", category: "lifecycle")
 
   private(set) var model: SoundpaneModel?
   private var menuBar: MenuBarController?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    logger.info("Application finished launching")
     if ApplicationsFolderInstall.relocateToApplicationsIfNeeded() {
       return
     }
@@ -46,6 +49,7 @@ final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
     self.model = model
     AppModelHolder.install(model)
     menuBar = MenuBarController(model: model)
+    logger.info("Menu bar controller installed")
     NotificationCenter.default.addObserver(
       forName: AudioCapturePermission.grantedNotification,
       object: nil,
@@ -70,10 +74,6 @@ final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
       }
     } else {
       UsageLicenseWindowController.shared.presentRequiredIfNeeded()
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-        guard !UsageLicenseGate.isAccepted else { return }
-        UsageLicenseWindowController.shared.presentRequired()
-      }
     }
 
     NotificationCenter.default.addObserver(
