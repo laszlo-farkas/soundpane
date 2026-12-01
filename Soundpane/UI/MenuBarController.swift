@@ -104,22 +104,6 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         )
         settings.target = self
 
-        let coffee = contextMenu.addItem(
-            withTitle: "Buy me a coffee…",
-            action: #selector(openBuyCoffee),
-            keyEquivalent: ""
-        )
-        coffee.target = self
-
-        let beer = contextMenu.addItem(
-            withTitle: "Buy me a beer…",
-            action: #selector(openBuyBeer),
-            keyEquivalent: ""
-        )
-        beer.target = self
-
-        contextMenu.addItem(.separator())
-
         let quit = contextMenu.addItem(
             withTitle: "Quit Soundpane",
             action: #selector(quit),
@@ -331,14 +315,6 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             return
         }
         SoundpanePreferences.open()
-    }
-
-    @objc private func openBuyCoffee() {
-        SupportLinks.openBuyCoffee()
-    }
-
-    @objc private func openBuyBeer() {
-        SupportLinks.openBuyBeer()
     }
 
     @objc private func quit() {

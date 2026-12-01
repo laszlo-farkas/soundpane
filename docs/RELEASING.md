@@ -12,7 +12,7 @@ Nothing that can sign, notarize, or authenticate should live in git. Use a **loc
 ./scripts/package-release.sh
 ```
 
-Output: `dist/Soundpane-<MARKETING_VERSION>-Release.zip`.
+Output: `dist/Soundpane-<MARKETING_VERSION>-Release.zip` and its `.sha256` checksum sidecar.
 
 ## Environment variables
 
@@ -78,7 +78,7 @@ Pushing a tag `v*` runs [`.github/workflows/release.yml`](../.github/workflows/r
 - `SOUNDPANE_SIGN_IDENTITY`
 - For notarization: either `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD`, or notary API key secrets used by the workflow
 
-Bump `MARKETING_VERSION` in the Xcode project, commit, tag `vX.Y.Z`, push the tag. The workflow uploads `Soundpane-<version>-Release.zip` to the GitHub Release. Distribution uses the non-sandboxed `Soundpane` scheme.
+Bump `MARKETING_VERSION` in the Xcode project, commit, tag `vX.Y.Z`, push the tag. The workflow uploads `Soundpane-<version>-Release.zip` and its `.sha256` checksum sidecar to the GitHub Release. The app updater downloads both, verifies the archive checksum and Developer ID signature, stages the replacement in Applications, then reopens Soundpane. Distribution uses the non-sandboxed `Soundpane` scheme.
 
 ## What stays public in the repo
 
