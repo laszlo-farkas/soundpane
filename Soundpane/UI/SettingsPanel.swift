@@ -324,6 +324,9 @@ struct SettingsPanel: View {
         case .checking:
             Label("Checking for updates…", systemImage: "arrow.triangle.2.circlepath")
                 .foregroundStyle(.secondary)
+        case .installing:
+            Label("Downloading and verifying update…", systemImage: "arrow.down.circle")
+                .foregroundStyle(.secondary)
         case .upToDate:
             Label("You have the latest release (\(BuildInfo.marketingVersion)).", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
@@ -337,7 +340,8 @@ struct SettingsPanel: View {
                         .lineLimit(4)
                 }
                 HStack {
-                    Button("Download") { updates.openDownload(for: offer) }
+                    Button("Install Update") { updates.install() }
+                        .disabled(updates.status == .installing)
                     Button("Release notes") { updates.openReleasePage(for: offer) }
                 }
             }
@@ -348,7 +352,7 @@ struct SettingsPanel: View {
         Button("Check for Updates…") {
             updates.checkForUpdates(userInitiated: true)
         }
-        .disabled(updates.status == .checking)
+        .disabled(updates.status == .checking || updates.status == .installing)
     }
 
     private var pinnedAppsList: some View {

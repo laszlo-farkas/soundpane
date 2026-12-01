@@ -118,10 +118,15 @@ else
   echo "  APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_DEVELOPER_TEAM_ID (see docs/RELEASING.md)"
 fi
 
+CHECKSUM="$ZIP.sha256"
+shasum -a 256 "$ZIP" | awk '{ print $1 "  " substr($0, index($0, $2)) }' > "$CHECKSUM"
+echo "→ Wrote $CHECKSUM"
+
 codesign -dv --verbose=4 "$APP" 2>&1 | rg -i "Authority|TeamIdentifier|runtime" || true
 echo ""
 echo "Done. Copy $ZIP to the other Mac, unzip, move Soundpane.app to Applications."
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "zip_path=$ZIP" >>"$GITHUB_OUTPUT"
+  echo "checksum_path=$CHECKSUM" >>"$GITHUB_OUTPUT"
 fi

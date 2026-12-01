@@ -5,59 +5,10 @@ struct ReleaseUpdateOffer: Equatable, Sendable {
     var tagName: String
     var version: String
     var releasePageURL: URL
-    var downloadURL: URL
+    var archiveURL: URL
+    var checksumURL: URL
+    var archiveName: String
     var releaseNotes: String?
-}
-
-enum GitHubReleaseUpdate {
-    static let repository = "laszlo-farkas/soundpane"
-    static let releaseAssetPattern = "Soundpane"
-    static let releaseAssetSuffix = "Release.zip"
-
-    enum CheckError: Error {
-        case badResponse
-        case missingAsset
-        case decodeFailed
-    }
-
-    static func checkForUpdate(installedVersion: String) async throws -> ReleaseUpdateOffer? {
-        let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
-        var request = URLRequest(url: url)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Soundpane", forHTTPHeaderField: "User-Agent")
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw CheckError.badResponse
-        }
-
-        let payload = try JSONDecoder().decode(GitHubLatestRelease.self, from: data)
-        let version = normalizeTag(payload.tag_name)
-        guard VersionCompare.isNewer(version, than: installedVersion) else { return nil }
-
-        guard let asset = payload.assets.first(where: { matchesReleaseAsset($0.name) }),
-              let download = URL(string: asset.browser_download_url) else {
-            throw CheckError.missingAsset
-        }
-
-        let page = URL(string: payload.html_url) ?? url
-        return ReleaseUpdateOffer(
-            tagName: payload.tag_name,
-            version: version,
-            releasePageURL: page,
-            downloadURL: download,
-            releaseNotes: payload.body?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
-        )
-    }
-
-    static func normalizeTag(_ tag: String) -> String {
-        tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
-    }
-
-    static func matchesReleaseAsset(_ name: String) -> Bool {
-        guard name.hasSuffix(releaseAssetSuffix) else { return false }
-        return name.contains(releaseAssetPattern) || name.contains("SoundPane")
-    }
 }
 
 private struct GitHubLatestRelease: Decodable {
@@ -72,6 +23,66 @@ private struct GitHubReleaseAsset: Decodable {
     var browser_download_url: String
 }
 
+enum GitHubReleaseUpdate {
+    static let repository = "laszlo-farkas/soundpane"
+    static let releaseAssetSuffix = "-Release.zip"
+
+    enum CheckError: Error {
+        case badResponse
+        case missingAsset
+        case decodeFailed
+    }
+
+    static func checkForUpdate(installedVersion: String) async throws -> ReleaseUpdateOffer? {
+        let url = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
+        var request = URLRequest(url: url)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("Soundpane", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 18
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+              response.url?.scheme == "https", response.url?.host == "api.github.com",
+              data.count <= 65_536 else {
+            throw CheckError.badResponse
+        }
+
+        let payload = try JSONDecoder().decode(GitHubLatestRelease.self, from: data)
+        let version = normalizeTag(payload.tag_name)
+        guard version.range(of: #"^\d+\.\d+\.\d+$"#, options: .regularExpression) != nil,
+              let page = URL(string: payload.html_url), page.scheme == "https", page.host == "github.com" else {
+            throw CheckError.decodeFailed
+        }
+        guard VersionCompare.isNewer(version, than: installedVersion) else { return nil }
+
+        guard let archive = payload.assets.first(where: { $0.name == "Soundpane-\(version)\(releaseAssetSuffix)" }),
+              let checksum = payload.assets.first(where: { $0.name == "\(archive.name).sha256" }),
+              let archiveURL = URL(string: archive.browser_download_url), isReleaseURL(archiveURL),
+              let checksumURL = URL(string: checksum.browser_download_url), isReleaseURL(checksumURL) else {
+            throw CheckError.missingAsset
+        }
+
+        return ReleaseUpdateOffer(
+            tagName: payload.tag_name,
+            version: version,
+            releasePageURL: page,
+            archiveURL: archiveURL,
+            checksumURL: checksumURL,
+            archiveName: archive.name,
+            releaseNotes: payload.body?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        )
+    }
+
+    static func normalizeTag(_ tag: String) -> String {
+        tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+    }
+
+    private static func isReleaseURL(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" &&
+            ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"].contains(url.host?.lowercased() ?? "")
+    }
+}
+
 private extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
 }
@@ -81,6 +92,7 @@ final class UpdateCoordinator: ObservableObject {
     enum Status: Equatable {
         case idle
         case checking
+        case installing
         case upToDate
         case available(ReleaseUpdateOffer)
         case failed(String)
@@ -102,6 +114,7 @@ final class UpdateCoordinator: ObservableObject {
     }
 
     func checkForUpdates(userInitiated: Bool) {
+        guard status != .checking && status != .installing else { return }
         #if DEBUG
         if !userInitiated {
             status = .idle
@@ -113,23 +126,29 @@ final class UpdateCoordinator: ObservableObject {
         Task {
             do {
                 if let offer = try await GitHubReleaseUpdate.checkForUpdate(installedVersion: installed) {
-                    await MainActor.run {
-                        self.status = .available(offer)
-                        self.promptIfNeeded(offer)
-                    }
+                    status = .available(offer)
+                    if userInitiated { return }
+                    promptIfNeeded(offer)
                 } else {
-                    await MainActor.run { self.status = .upToDate }
+                    status = .upToDate
                 }
             } catch {
-                await MainActor.run {
-                    self.status = .failed(error.localizedDescription)
-                }
+                status = .failed(error.localizedDescription)
             }
         }
     }
 
-    func openDownload(for offer: ReleaseUpdateOffer) {
-        NSWorkspace.shared.open(offer.downloadURL)
+    func install() {
+        guard case let .available(offer) = status else { return }
+        status = .installing
+        Task {
+            do {
+                try await UpdateInstaller.install(offer)
+                NSApp.terminate(nil)
+            } catch {
+                status = .failed(error.localizedDescription)
+            }
+        }
     }
 
     func openReleasePage(for offer: ReleaseUpdateOffer) {
@@ -137,26 +156,22 @@ final class UpdateCoordinator: ObservableObject {
     }
 
     func dismiss(_ offer: ReleaseUpdateOffer) {
-        UserDefaults.standard.set(offer.tagName, forKey: dismissedKey)
-        if case .available = status {
-            status = .upToDate
-        }
+        defaults.set(offer.tagName, forKey: dismissedKey)
+        if case .available = status { status = .upToDate }
     }
 
     private func promptIfNeeded(_ offer: ReleaseUpdateOffer) {
-        let dismissed = UserDefaults.standard.string(forKey: dismissedKey)
-        guard dismissed != offer.tagName else { return }
-        guard UsageLicenseGate.isAccepted else { return }
+        guard defaults.string(forKey: dismissedKey) != offer.tagName,
+              UsageLicenseGate.isAccepted else { return }
         let alert = NSAlert()
         alert.messageText = "Soundpane \(offer.version) is available"
-        alert.informativeText = offer.releaseNotes ?? "Download the new build from GitHub Releases, then replace Soundpane in Applications."
-        alert.addButton(withTitle: "Download")
+        alert.informativeText = offer.releaseNotes ?? "Download and install the verified update now."
+        alert.addButton(withTitle: "Install Update")
         alert.addButton(withTitle: "Later")
         alert.addButton(withTitle: "Skip This Version")
-        let response = alert.runModal()
-        switch response {
+        switch alert.runModal() {
         case .alertFirstButtonReturn:
-            openDownload(for: offer)
+            install()
         case .alertThirdButtonReturn:
             dismiss(offer)
         default:
