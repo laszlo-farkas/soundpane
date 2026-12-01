@@ -15,7 +15,7 @@
 
 ![Menu bar](https://img.shields.io/badge/menu%20bar-app-4D4D4D)
 ![Core Audio](https://img.shields.io/badge/Core%20Audio-process%20taps-0A84FF)
-![App Sandbox](https://img.shields.io/badge/App%20Sandbox-enabled-34C759)
+![App Sandbox](https://img.shields.io/badge/App%20Sandbox-not%20used-8E8E93)
 ![Signed](https://img.shields.io/badge/signed-Developer%20ID%20%2B%20notarized-success)
 
 <br>
@@ -48,11 +48,11 @@ It does this with Core Audio process taps. There is no kernel extension, no virt
 
 Requires **macOS 14.2** or later.
 
-1. Download the latest **`Soundpane-<version>-Release-Sandboxed.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
+1. Download the latest **`Soundpane-<version>-Release.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
 2. Unzip, then move **Soundpane.app** into **Applications**.
 3. Open Soundpane. Allow **System Settings > Privacy & Security > System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
 
-The release build is Developer ID-signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
+The public GitHub release is a non-sandboxed Developer ID build, signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
 
 ## What the panel does
 
@@ -82,14 +82,14 @@ To run the latest **App Store-shaped** sandbox build from the terminal (stops an
 
 That uses the **Soundpane-Sandboxed** scheme and **Debug-Sandboxed**. Override with `SOUNDPANE_SCHEME` or `SOUNDPANE_CONFIGURATION` (for example `Release-Sandboxed`).
 
-A **Developer ID-signed** zip for another Mac (Release-Sandboxed). Signing credentials are **environment variables only** (local `.env` or GitHub Actions secrets); see [`docs/RELEASING.md`](docs/RELEASING.md):
+A **Developer ID-signed** zip for another Mac (non-sandboxed Release). Signing credentials are **environment variables only** (local `.env` or GitHub Actions secrets); see [`docs/RELEASING.md`](docs/RELEASING.md):
 
 ```bash
 cp .env.example .env   # fill in SOUNDPANE_SIGN_IDENTITY + team ID locally
 ./scripts/package-release.sh
 ```
 
-Output: `dist/Soundpane-<version>-Release-Sandboxed.zip`.
+Output: `dist/Soundpane-<version>-Release.zip`.
 
 In Debug builds the panel footer shows **Debug** and the time the binary was last built so you can confirm you are not looking at an old process.
 
