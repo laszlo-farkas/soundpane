@@ -1,9 +1,11 @@
 import AppKit
 import SwiftUI
+import os
 
 /// Native `NSStatusItem` — left click toggles the panel; right click shows `NSMenu` (like Home Assistant).
 @MainActor
 final class MenuBarController: NSObject, NSPopoverDelegate {
+    private let logger = Logger(subsystem: "com.laszlo-farkas.soundpane", category: "menu")
     /// Gap between menu bar bottom and the panel’s visible top edge.
     private static let panelGapBelowMenuBar: CGFloat = 2
     /// `NSPopover` keeps empty space for a hidden arrow — nudge the window up by this much.
@@ -127,6 +129,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     @objc private func handleStatusItemClick(_ sender: NSStatusBarButton) {
+        logger.info("Status item received click")
         if let event = NSApp.currentEvent {
             let isContextClick = event.type == .rightMouseUp
                 || (event.type == .leftMouseUp && event.modifierFlags.contains(.control))
@@ -149,8 +152,9 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             return
         }
         model.refresh()
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         popover.show(relativeTo: popoverAnchorRect(for: button), of: button, preferredEdge: .minY)
+        logger.info("Opened menu bar panel; shown=\(self.popover.isShown, privacy: .public)")
         schedulePopoverReposition(to: button)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.installOutsideClickMonitors()
@@ -320,6 +324,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     @objc private func openSettings() {
+        logger.info("Settings menu action received")
         guard UsageLicenseGate.isAccepted else {
             closePanelImmediately()
             UsageLicenseWindowController.shared.presentRequired()

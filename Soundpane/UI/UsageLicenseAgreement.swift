@@ -146,10 +146,7 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
             showExistingWindow(window)
             return
         }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-            self?.createAndShowWindow(mode: mode)
-        }
+        createAndShowWindow(mode: mode)
     }
 
     private func showExistingWindow(_ window: NSWindow) {
@@ -160,7 +157,7 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
     private func createAndShowWindow(mode: Mode) {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 520, height: 480),
-            styleMask: mode == .required ? [.titled, .fullSizeContentView] : [.titled, .closable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
@@ -183,7 +180,6 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
                 onDecline: { [weak self] in self?.decline(fromRequired: required) }
             )
         )
-        hosting.sizingOptions = [.intrinsicContentSize]
         window.contentViewController = hosting
     }
 
