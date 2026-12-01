@@ -144,10 +144,6 @@ struct SettingsPanel: View {
                 Text(BuildInfo.versionLabel)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Text(BuildInfo.bundleIdentifier)
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .textSelection(.enabled)
                 if let copyright = BuildInfo.humanCopyright {
                     Text(copyright)
                         .font(.caption)
