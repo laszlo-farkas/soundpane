@@ -35,7 +35,7 @@
 <hr style="width: 55%; margin: 1.25em auto; border: 0; border-top: 1px solid #8b949e; opacity: 0.35;">
 
 <p>
-  <a href="#install">Install</a> · <a href="#what-the-panel-does">Using the panel</a> · <a href="#develop">Develop</a> · <a href="#support">Support</a> · <a href="https://github.com/laszlo-farkas/soundpane/releases/latest">Releases</a>
+  <a href="#why">Why</a> · <a href="#install">Install</a> · <a href="#what-the-panel-does">Using the panel</a> · <a href="#develop">Develop</a> · <a href="#support">Support</a> · <a href="https://github.com/laszlo-farkas/soundpane/releases/latest">Releases</a>
 </p>
 
 </div>
@@ -43,6 +43,10 @@
 Soundpane is a menu bar app for macOS 14.2 and later. It sets a volume for each app that is playing audio, and it can send that app to a different output device. System volume stays where it is: Spotify can stay at 40% on the speakers while a Zoom call stays at 100% on headphones.
 
 It does this with Core Audio process taps. There is no kernel extension, no virtual audio device, and no extra driver. For an app you have adjusted, Soundpane taps that app's output, silences the original while the tap is playing, applies your volume, and plays the result on the device you picked. At 100%, unmuted, on the system output, the app is left alone.
+
+## Why
+
+I made Soundpane because meeting audio was often too quiet compared with the rest of my apps. I didn't want to keep adjusting the volume by hand before, during, and after every meeting.
 
 ## Install
 
