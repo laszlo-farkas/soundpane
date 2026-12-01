@@ -119,7 +119,7 @@ else
 fi
 
 CHECKSUM="$ZIP.sha256"
-shasum -a 256 "$ZIP" | awk '{ print $1 "  " substr($0, index($0, $2)) }' > "$CHECKSUM"
+shasum -a 256 "$ZIP" | awk -v name="$(basename "$ZIP")" '{ print $1 "  " name }' > "$CHECKSUM"
 echo "→ Wrote $CHECKSUM"
 
 codesign -dv --verbose=4 "$APP" 2>&1 | rg -i "Authority|TeamIdentifier|runtime" || true
