@@ -34,36 +34,28 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
   func present() {
     guard let model = AppModelHolder.resolvedModel() else { return }
-    AppWindowPresentation.closeGhostSettingsWindows(keeping: window)
+    let window = self.window ?? createWindow(model: model)
+    AppWindowPresentation.centerOnActiveScreen(window)
+    AppWindowPresentation.presentKeyWindow(window)
+  }
 
-    if let window {
-      window.identifier = AppWindows.settingsWindowID
-      AppWindowPresentation.centerOnActiveScreen(window)
-      AppWindowPresentation.presentKeyWindow(window)
-      return
-    }
-
-    let hosting = NSHostingController(rootView: SettingsPanel(model: model))
-    hosting.sizingOptions = [.intrinsicContentSize]
-
+  private func createWindow(model: SoundpaneModel) -> NSWindow {
     let window = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 460, height: 500),
-      styleMask: [.titled, .closable, .miniaturizable],
+      contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable],
       backing: .buffered,
       defer: false
     )
     window.title = "Soundpane Settings"
     window.identifier = AppWindows.settingsWindowID
-    window.contentMinSize = NSSize(width: 420, height: 420)
-    window.contentViewController = hosting
+    window.contentMinSize = NSSize(width: 480, height: 540)
+    window.contentViewController = NSHostingController(rootView: SettingsPanel(model: model))
     window.isReleasedWhenClosed = false
     window.hidesOnDeactivate = false
     window.isMovableByWindowBackground = false
     window.delegate = self
     self.window = window
-
-    AppWindowPresentation.centerOnActiveScreen(window)
-    AppWindowPresentation.presentKeyWindow(window)
+    return window
   }
 
   func windowWillClose(_ notification: Notification) {

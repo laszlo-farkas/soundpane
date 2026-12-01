@@ -68,12 +68,16 @@ enum AppWindowPresentation {
   static func presentKeyWindow(_ window: NSWindow) {
     prepareForUserFacingWindow()
     NSApp.unhide(nil)
-    window.collectionBehavior.insert([.moveToActiveSpace, .fullScreenAuxiliary])
-    window.layoutIfNeeded()
-    window.makeKeyAndOrderFront(nil)
-    window.orderFrontRegardless()
+    window.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
     NSApp.activate(ignoringOtherApps: true)
     NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+    window.makeKeyAndOrderFront(nil)
+    window.orderFront(nil)
+    DispatchQueue.main.async {
+      if window.isMiniaturized { window.deminiaturize(nil) }
+      NSApp.activate(ignoringOtherApps: true)
+      window.makeKeyAndOrderFront(nil)
+    }
   }
 
   static func restoreAccessoryIfIdle() {
@@ -86,7 +90,6 @@ enum AppWindowPresentation {
     guard !AppWindows.hasVisibleAppDialog else { return }
     guard !hasOtherVisibleAppChrome() else { return }
     NSApp.setActivationPolicy(.accessory)
-    NSApp.hide(nil)
   }
 
   private static func hasOtherVisibleAppChrome() -> Bool {

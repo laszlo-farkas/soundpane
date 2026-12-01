@@ -12,7 +12,7 @@ struct ReleaseUpdateOffer: Equatable, Sendable {
 enum GitHubReleaseUpdate {
     static let repository = "laszlo-farkas/soundpane"
     static let releaseAssetPattern = "Soundpane"
-    static let releaseAssetSuffix = "Release-Sandboxed.zip"
+    static let releaseAssetSuffix = "Release.zip"
 
     enum CheckError: Error {
         case badResponse

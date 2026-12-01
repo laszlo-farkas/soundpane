@@ -11,11 +11,6 @@ enum SoundpanePreferences {
     guard AppModelHolder.resolvedModel() != nil else { return }
 
     NotificationCenter.default.post(name: .soundpaneCloseMenuPopover, object: nil)
-    AppWindowPresentation.prepareForUserFacingWindow()
-    NSApp.unhide(nil)
-
-    DispatchQueue.main.async {
-      SettingsWindowController.shared.present()
-    }
+    SettingsWindowController.shared.present()
   }
 }

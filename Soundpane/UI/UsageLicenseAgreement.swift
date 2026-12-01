@@ -219,4 +219,13 @@ final class UsageLicenseWindowController: NSObject, NSWindowDelegate {
             return true
         }
     }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closingWindow = notification.object as? NSWindow,
+              closingWindow === window else { return }
+        window = nil
+        DispatchQueue.main.async {
+            AppWindowPresentation.restoreAccessoryIfIdle()
+        }
+    }
 }

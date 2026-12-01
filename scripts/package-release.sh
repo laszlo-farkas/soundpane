@@ -13,8 +13,8 @@ if [[ -f "$ROOT/.env" ]]; then
   set +a
 fi
 
-SCHEME="${SOUNDPANE_SCHEME:-Soundpane-Sandboxed}"
-CONFIG="${SOUNDPANE_CONFIGURATION:-Release-Sandboxed}"
+SCHEME="${SOUNDPANE_SCHEME:-Soundpane}"
+CONFIG="${SOUNDPANE_CONFIGURATION:-Release}"
 DERIVED="$ROOT/build/DerivedData"
 APP="$DERIVED/Build/Products/$CONFIG/Soundpane.app"
 DIST="$ROOT/dist"
@@ -42,7 +42,7 @@ if [[ ! -d "$APP" ]]; then
 fi
 
 MARKETING_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
-ZIP="$DIST/Soundpane-${MARKETING_VERSION}-Release-Sandboxed.zip"
+ZIP="$DIST/Soundpane-${MARKETING_VERSION}-Release.zip"
 
 if [[ -z "${SOUNDPANE_SIGN_IDENTITY:-}" ]]; then
   echo "✗ Set SOUNDPANE_SIGN_IDENTITY to your full Developer ID Application identity name." >&2
