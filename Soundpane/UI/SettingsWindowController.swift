@@ -46,15 +46,23 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
   private func createWindow(model: SoundpaneModel) -> NSWindow {
     let window = NSWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
-      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      contentRect: NSRect(x: 0, y: 0, width: 810, height: 640),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered,
       defer: false
     )
     window.title = "Soundpane Settings"
     window.identifier = AppWindows.settingsWindowID
-    window.contentMinSize = NSSize(width: 480, height: 540)
-    window.contentViewController = NSHostingController(rootView: SettingsPanel(model: model))
+    window.toolbarStyle = .unified
+    window.minSize = NSSize(width: 730, height: 600)
+    if #available(macOS 26, *) {
+      window.isOpaque = false
+      window.backgroundColor = .clear
+      window.titlebarAppearsTransparent = true
+      window.titleVisibility = .hidden
+    }
+    window.contentView = NSHostingView(rootView: SettingsPanel(model: model))
+    window.setContentSize(NSSize(width: 810, height: 640))
     window.isReleasedWhenClosed = false
     window.hidesOnDeactivate = false
     window.isMovableByWindowBackground = false

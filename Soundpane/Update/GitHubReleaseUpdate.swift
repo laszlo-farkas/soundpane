@@ -88,7 +88,18 @@ final class UpdateCoordinator: ObservableObject {
 
     @Published private(set) var status: Status = .idle
 
+    private static let automaticCheckKey = "com.laszlo-farkas.soundpane.checkUpdatesAutomatically"
+    private let defaults: UserDefaults
+    @Published var checksAutomatically: Bool {
+        didSet { defaults.set(checksAutomatically, forKey: Self.automaticCheckKey) }
+    }
+
     private let dismissedKey = "com.laszlo-farkas.soundpane.dismissedUpdateTag"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.checksAutomatically = defaults.object(forKey: Self.automaticCheckKey) as? Bool ?? true
+    }
 
     func checkForUpdates(userInitiated: Bool) {
         #if DEBUG
@@ -154,6 +165,7 @@ final class UpdateCoordinator: ObservableObject {
     }
 
     func checkOnLaunchIfNeeded() {
+        guard checksAutomatically else { return }
         checkForUpdates(userInitiated: false)
     }
 }

@@ -3,6 +3,12 @@ import SwiftUI
 
 struct MenuBarPanel: View {
     @ObservedObject var model: SoundpaneModel
+    @ObservedObject private var updates: UpdateCoordinator
+
+    init(model: SoundpaneModel) {
+        self.model = model
+        _updates = ObservedObject(wrappedValue: model.updates)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -66,6 +72,11 @@ struct MenuBarPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(maxHeight: 340)
             }
+
+            PopoverDivider()
+            Toggle("Check updates automatically", isOn: $updates.checksAutomatically)
+                .toggleStyle(.switch)
+                .font(.caption)
 
             if let stamp = BuildInfo.debugStamp {
                 PopoverDivider()
