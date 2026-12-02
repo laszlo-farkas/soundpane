@@ -35,7 +35,7 @@
 <hr style="width: 55%; margin: 1.25em auto; border: 0; border-top: 1px solid #8b949e; opacity: 0.35;">
 
 <p>
-  <a href="#why">Why</a> · <a href="#install">Install</a> · <a href="#what-the-panel-does">Using the panel</a> · <a href="#develop">Develop</a> · <a href="#support">Support</a> · <a href="https://github.com/laszlo-farkas/soundpane/releases/latest">Releases</a>
+  <a href="#screenshots">Screenshots</a> · <a href="#why">Why</a> · <a href="#install">Install</a> · <a href="#what-the-panel-does">Using the panel</a> · <a href="#develop">Develop</a> · <a href="#support">Support</a> · <a href="https://github.com/laszlo-farkas/soundpane/releases/latest">Releases</a>
 </p>
 
 </div>
@@ -43,6 +43,33 @@
 Soundpane is a menu bar app for macOS 14.2 and later. It sets a volume for each app that is playing audio, and it can send that app to a different output device. System volume stays where it is: Spotify can stay at 40% on the speakers while a Zoom call stays at 100% on headphones.
 
 It does this with Core Audio process taps. There is no kernel extension, no virtual audio device, and no extra driver. For an app you have adjusted, Soundpane taps that app's output, silences the original while the tap is playing, applies your volume, and plays the result on the device you picked. At 100%, unmuted, on the system output, the app is left alone.
+
+## Screenshots
+
+A closer look at Soundpane. Select any image to view it at full size.
+
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center">
+      <a href="docs/screenshots/audio-panel-cropped.png"><img src="docs/screenshots/audio-panel-cropped.png" width="300" alt="Soundpane menu bar panel with output volume controls, per-app volume sliders, and output selectors" /></a>
+      <p align="left"><strong>Audio at your fingertips</strong><br>Adjust output levels and each pinned app’s volume, mute, and audio destination from the menu bar.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/pinned-apps-cropped.png"><img src="docs/screenshots/pinned-apps-cropped.png" width="100%" alt="Pinned Apps settings showing Zoom and Podcasts with add, reorder, and remove controls" /></a>
+      <p><strong>Your apps, in your order</strong><br>Pin the apps you want to control. Add, remove, and reorder them to keep your audio controls close at hand.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/general-settings-cropped.png"><img src="docs/screenshots/general-settings-cropped.png" width="100%" alt="Soundpane General settings with launch at login, Terms of Use and Hearing Safety, and app version" /></a>
+      <p><strong>Simple setup</strong><br>Choose whether Soundpane opens at login, review the terms and hearing safety guidance, and find the installed version.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/updates-cropped.png"><img src="docs/screenshots/updates-cropped.png" width="100%" alt="Soundpane Updates settings with automatic update checks enabled and Check for Updates" /></a>
+      <p><strong>Stay up to date</strong><br>Manage automatic update checks or check for a new release whenever you choose.</p>
+    </td>
+  </tr>
+</table>
 
 ## Why
 
