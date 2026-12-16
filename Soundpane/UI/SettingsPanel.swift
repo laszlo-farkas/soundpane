@@ -31,7 +31,6 @@ private enum SoundpaneSettingsPage: String, CaseIterable, Identifiable {
 struct SettingsPanel: View {
     @ObservedObject var model: SoundpaneModel
     @ObservedObject private var updates: UpdateCoordinator
-    @State private var launchAtLogin = false
     @State private var selectedPage = SoundpaneSettingsPage.general
     @State private var showsSidebar = true
     @State private var pinnedDropTarget: String?
@@ -57,9 +56,7 @@ struct SettingsPanel: View {
                     onCancel: { model.isAddingApp = false }
                 )
             }
-            .onAppear {
-                launchAtLogin = model.launchAtLogin
-            }
+            .onAppear { model.loadLaunchAtLogin() }
     }
 
     @ViewBuilder
@@ -224,11 +221,15 @@ struct SettingsPanel: View {
     private var general: some View {
         VStack(alignment: .leading, spacing: 18) {
             settingsGroup("Startup") {
-                Toggle("Open Soundpane at login", isOn: $launchAtLogin)
-                    .toggleStyle(.switch)
-                    .onChange(of: launchAtLogin) { _, enabled in
-                        model.setLaunchAtLogin(enabled)
-                    }
+                Toggle("Open Soundpane at login", isOn: Binding(
+                    get: { model.loginItemEnabled ?? false },
+                    set: { model.setLaunchAtLogin($0) }
+                ))
+                .toggleStyle(.switch)
+                .disabled(model.loginItemEnabled == nil || model.loginItemBusy)
+                if let message = model.loginItemMessage {
+                    Text(message).foregroundStyle(.secondary)
+                }
             }
 
             settingsGroup("Terms and conditions") {

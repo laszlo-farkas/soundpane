@@ -55,9 +55,9 @@ enum AppWindowPresentation {
     return NSScreen.main
   }
 
-  static func centerOnActiveScreen(_ window: NSWindow) {
+  static func centerOnActiveScreen(_ window: NSWindow, preferredScreen: NSScreen? = nil) {
     window.layoutIfNeeded()
-    guard let visible = activeScreen()?.visibleFrame else {
+    guard let visible = (preferredScreen ?? activeScreen())?.visibleFrame else {
       window.center()
       return
     }
@@ -69,33 +69,24 @@ enum AppWindowPresentation {
     window.setFrameOrigin(origin)
   }
 
+  private static var presentationGeneration: UInt64 = 0
+
   static func presentKeyWindow(_ window: NSWindow) {
+    presentationGeneration &+= 1
+    let generation = presentationGeneration
     prepareForUserFacingWindow()
     NSApp.unhide(nil)
+    if window.isMiniaturized { window.deminiaturize(nil) }
     window.collectionBehavior.formUnion([.moveToActiveSpace, .fullScreenAuxiliary])
-    window.layoutIfNeeded()
-
-    // Agent/menu-bar apps can still be deactivated during the accessory -> regular
-    // transition. Order the window unconditionally, then activate it after AppKit
-    // has applied the new policy. This is shared by Settings and the first-run terms.
     window.orderFrontRegardless()
-    NSApp.activate()
-    NSRunningApplication.current.activate(options: [.activateAllWindows])
-    window.makeKeyAndOrderFront(nil)
 
-    for delay in [0.08, 0.3] {
-      DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-        guard window.isVisible else {
-          logger.error("Window did not become visible after activation; title=\(window.title, privacy: .public), policy=\(String(describing: NSApp.activationPolicy), privacy: .public)")
-          return
-        }
-        if window.isMiniaturized { window.deminiaturize(nil) }
-        NSApp.unhide(nil)
-        NSApp.activate()
-        window.orderFrontRegardless()
-        window.makeKeyAndOrderFront(nil)
-        logger.info("Presented window; title=\(window.title, privacy: .public), visible=\(window.isVisible, privacy: .public), key=\(window.isKeyWindow, privacy: .public), policy=\(String(describing: NSApp.activationPolicy), privacy: .public)")
-      }
+    // Allow AppKit one turn to apply the accessory -> regular transition.
+    // Never reclaim focus with delayed activation retries after another action.
+    DispatchQueue.main.async { [weak window] in
+      guard presentationGeneration == generation, let window, window.isVisible else { return }
+      if !NSApp.isActive { NSApp.activate() }
+      window.makeKeyAndOrderFront(nil)
+      logger.info("Presented window; settings=\(AppWindows.isSettingsWindow(window), privacy: .public), visible=\(window.isVisible, privacy: .public), key=\(window.isKeyWindow, privacy: .public)")
     }
   }
 

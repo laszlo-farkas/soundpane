@@ -4,17 +4,18 @@ import os
 
 /// Native `NSStatusItem` — left click toggles the panel; right click shows `NSMenu` (like Home Assistant).
 @MainActor
-final class MenuBarController: NSObject, NSPopoverDelegate {
+final class MenuBarController: NSObject, NSWindowDelegate {
     private let logger = Logger(subsystem: "com.laszlo-farkas.soundpane", category: "menu")
     /// Gap between menu bar bottom and the panel’s visible top edge.
     private static let panelGapBelowMenuBar: CGFloat = 2
-    /// `NSPopover` keeps empty space for a hidden arrow — nudge the window up by this much.
-    private static let hiddenPopoverArrowPadding: CGFloat = 11
 
     private let model: SoundpaneModel
     private let statusItem: NSStatusItem
-    private let popover: NSPopover
+    private let panel: SoundpaneStatusPanel
+    private var anchorButton: NSStatusBarButton?
+    private var measuredSize: NSSize?
     private let contextMenu: NSMenu
+    private var meterTimer: Timer?
     private var globalMouseDownMonitor: Any?
     private var localMouseDownMonitor: Any?
     private var resignActiveObserver: NSObjectProtocol?
@@ -23,11 +24,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     init(model: SoundpaneModel) {
         self.model = model
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        popover = NSPopover()
+        panel = SoundpaneStatusPanel()
         contextMenu = NSMenu()
         super.init()
         configureMenu()
-        configurePopover()
+        configurePanel()
         configureStatusItem()
         resignActiveObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didResignActiveNotification,
@@ -52,6 +53,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     deinit {
+        meterTimer?.invalidate()
         if let closePopoverObserver {
             NotificationCenter.default.removeObserver(closePopoverObserver)
         }
@@ -79,21 +81,15 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
 
-    private func configurePopover() {
-        popover.behavior = .transient
-        popover.animates = true
-        popover.delegate = self
-        // Arrow-free panel: status bar icons reorder; the anchor triangle misaligns.
-        if popover.responds(to: Selector(("setShouldHideAnchor:"))) {
-            popover.setValue(true, forKey: "shouldHideAnchor")
-        }
-        if popover.responds(to: Selector(("setContentInset:"))) {
-            popover.setValue(NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0), forKey: "contentInset")
-        }
-        popover.contentViewController = NSHostingController(
-            rootView: MenuBarPanel(model: model)
-                .onAppear { self.model.refresh() }
-        )
+    private func configurePanel() {
+        panel.delegate = self
+        let host = NSHostingController(rootView: MenuBarPanel(model: model)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { [weak self] size in
+                guard let self, size.width > 0, size.height > 0 else { return }
+                self.measuredSize = size
+                self.alignPanel()
+            })
+        panel.contentViewController = host
     }
 
     private func configureMenu() {
@@ -126,39 +122,28 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     private func togglePanel(on button: NSStatusBarButton) {
-        if popover.isShown {
+        if panel.isVisible {
             closePanelIfShown()
             return
         }
         guard UsageLicenseGate.isAccepted else {
-            closePanelImmediately()
             UsageLicenseWindowController.shared.presentRequired()
             return
         }
         model.refresh()
-        NSApp.activate()
-        popover.show(relativeTo: popoverAnchorRect(for: button), of: button, preferredEdge: .minY)
-        logger.info("Opened menu bar panel; shown=\(self.popover.isShown, privacy: .public)")
-        schedulePopoverReposition(to: button)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-            self?.installOutsideClickMonitors()
+        anchorButton = button
+        if let content = panel.contentViewController?.view {
+            content.layoutSubtreeIfNeeded()
+            let size = content.fittingSize
+            if size.width > 0, size.height > 0 { measuredSize = size }
         }
-    }
-
-    /// Re-anchor after SwiftUI lays out content (first open height is often wrong on the first frame).
-    private func schedulePopoverReposition(to button: NSStatusBarButton) {
-        repositionPopover(toStatusBarButton: button)
-        for delay in [0.05, 0.15, 0.35] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                guard let self, self.popover.isShown else { return }
-                self.repositionPopover(toStatusBarButton: button)
-            }
-        }
-    }
-
-    private func repositionPopover(toStatusBarButton button: NSStatusBarButton) {
-        guard popover.isShown else { return }
-        alignPopover(toStatusBarButton: button)
+        alignPanel()
+        // The panel participates in the foreground Space without activating
+        // Soundpane or asking macOS to bring another desktop to the front.
+        panel.orderFrontRegardless()
+        startMeters()
+        installOutsideClickMonitors()
+        logger.info("Opened menu bar panel; shown=\(self.panel.isVisible, privacy: .public)")
     }
 
     /// Screen Y for the top edge of menu-style panels under the status item (popover + context menu).
@@ -186,54 +171,62 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         contextMenu.popUp(positioning: nil, at: pointInButton, in: button)
     }
 
-    /// Bottom edge of the status button so the panel sits tight under the icon (no arrow padding).
-    private func popoverAnchorRect(for button: NSStatusBarButton) -> NSRect {
-        let bounds = button.bounds
-        return NSRect(x: bounds.midX - 0.5, y: 0, width: 1, height: 0)
+    private func alignPanel() {
+        guard let button = anchorButton, let buttonWindow = button.window else { return }
+        let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(buttonFrame) })
+            ?? buttonWindow.screen ?? NSScreen.main else { return }
+        let size = measuredSize ?? panel.frame.size
+        // A fullscreen Space may report the whole screen as visible even when
+        // the transient menu bar is showing. Stay below the actual status item.
+        let topY = min(buttonFrame.minY, screen.visibleFrame.maxY) - Self.panelGapBelowMenuBar
+        panel.setFrame(Self.panelFrame(size: size, buttonFrame: buttonFrame,
+            topY: topY, screen: screen.visibleFrame), display: panel.isVisible)
     }
 
-    /// Place the window just under the menu bar; compensate for hidden popover arrow padding.
-    private func alignPopover(toStatusBarButton button: NSStatusBarButton) {
-        guard popover.isShown,
-              let popoverWindow = popover.contentViewController?.view.window,
-              let buttonWindow = button.window
-        else { return }
-
-        let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
-        let screen = NSScreen.screens.first { screen in
-            screen.frame.intersects(buttonFrame) || screen.frame.contains(buttonFrame.origin)
-        } ?? buttonWindow.screen ?? NSScreen.main
-
-        guard let visible = screen?.visibleFrame else { return }
-
+    static func panelFrame(size: NSSize, buttonFrame: NSRect, topY: CGFloat, screen: NSRect) -> NSRect {
         let margin: CGFloat = 8
-        let desiredWindowTopY = menuStylePanelTopScreenY(for: button) ?? visible.maxY
-
-        var origin = popoverWindow.frame.origin
-        let size = popoverWindow.frame.size
-        origin.y = desiredWindowTopY - size.height + Self.hiddenPopoverArrowPadding
-
-        if origin.x < visible.minX + margin {
-            origin.x = visible.minX + margin
-        }
-        if origin.x + size.width > visible.maxX - margin {
-            origin.x = visible.maxX - size.width - margin
-        }
-
-        if origin != popoverWindow.frame.origin {
-            popoverWindow.setFrameOrigin(origin)
-        }
+        let width = min(size.width, max(1, screen.width - 2 * margin))
+        let top = min(max(topY, screen.minY + 1), screen.maxY)
+        let height = min(size.height, max(1, top - screen.minY - margin))
+        let left = min(max(buttonFrame.midX - width / 2, screen.minX + margin),
+                       screen.maxX - width - margin)
+        return NSRect(x: left, y: top - height, width: width, height: height)
     }
 
     private func closePanelIfShown() {
-        guard popover.isShown else { return }
-        popover.performClose(nil)
+        guard panel.isVisible, panel.attachedSheet == nil else { return }
+        closePanelImmediately()
     }
 
     private func closePanelImmediately() {
-        guard popover.isShown else { return }
-        popover.close()
+        guard panel.isVisible else { return }
+        if let sheet = panel.attachedSheet {
+            panel.endSheet(sheet, returnCode: .cancel)
+        }
+        panel.orderOut(nil)
+        stopMeters()
+        anchorButton = nil
         removeOutsideClickMonitors()
+    }
+
+    private func startMeters() {
+        stopMeters()
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.panel.isVisible else { return }
+                self.model.refreshMeterLevels()
+            }
+        }
+        timer.tolerance = 0.01
+        meterTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+        model.refreshMeterLevels()
+    }
+
+    private func stopMeters() {
+        meterTimer?.invalidate()
+        meterTimer = nil
     }
 
     private func installOutsideClickMonitors() {
@@ -243,12 +236,24 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
                 self?.closePanelOnOutsideClick()
             }
         }
-        localMouseDownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
-            MainActor.assumeIsolated {
-                guard let self, self.popover.isShown else { return }
+        localMouseDownMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
+            let swallow = MainActor.assumeIsolated { () -> Bool in
+                guard let self, self.panel.isVisible else { return false }
+                if event.type == .keyDown {
+                    if event.keyCode == 53, event.window === self.panel, self.panel.attachedSheet == nil {
+                        self.closePanelIfShown()
+                        return true
+                    }
+                    return false
+                }
+                if let eventWindow = event.window,
+                   eventWindow === self.panel || eventWindow === self.panel.attachedSheet {
+                    return false
+                }
                 self.closePanelOnOutsideClick()
+                return false
             }
-            return event
+            return swallow ? nil : event
         }
     }
 
@@ -270,9 +275,8 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     private func shouldClosePopover(forMouseLocation screenPoint: NSPoint) -> Bool {
-        guard popover.isShown else { return false }
-        if let popoverWindow = popover.contentViewController?.view.window,
-           popoverWindow.frame.contains(screenPoint) {
+        guard panel.isVisible else { return false }
+        if panel.frame.contains(screenPoint) {
             return false
         }
         if let button = statusItem.button, let window = button.window {
@@ -284,26 +288,18 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         return true
     }
 
-    func popoverDidShow(_ notification: Notification) {
-        if let button = statusItem.button {
-            applyPopoverWindowChrome()
-            alignPopover(toStatusBarButton: button)
-        }
+    static func panelCollectionBehavior(from systemBehavior: NSWindow.CollectionBehavior) -> NSWindow.CollectionBehavior {
+        var behavior = systemBehavior
+        // Explicitly join the foreground app, not an app-owned full-screen space.
+        // These alternatives must not be combined with the flags below.
+        behavior.subtract([.primary, .auxiliary, .fullScreenPrimary, .fullScreenNone, .moveToActiveSpace])
+        behavior.formUnion([.canJoinAllApplications, .canJoinAllSpaces, .fullScreenAuxiliary])
+        return behavior
     }
 
-    private func applyPopoverWindowChrome() {
-        guard let window = popover.contentViewController?.view.window else { return }
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        if window.responds(to: Selector(("setHasAnchor:"))) {
-            window.setValue(false, forKey: "hasAnchor")
-        }
-        if let contentView = window.contentView {
-            MenuBarExtraWindowConfigurator.tunePopoverWindowMaterials(in: contentView)
-        }
-    }
-
-    func popoverDidClose(_ notification: Notification) {
+    func windowWillClose(_ notification: Notification) {
+        stopMeters()
+        anchorButton = nil
         removeOutsideClickMonitors()
     }
 
@@ -320,4 +316,33 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     @objc private func quit() {
         NSApp.terminate(nil)
     }
+}
+
+
+/// A menu-level window that can receive focus without app/Space activation.
+@MainActor
+final class SoundpaneStatusPanel: NSPanel {
+    init() {
+        super.init(contentRect: NSRect(x: 0, y: 0, width: ControlCenterMetrics.panelWidth, height: 300),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        title = "Soundpane Mixer"
+        identifier = NSUserInterfaceItemIdentifier("com.laszlo-farkas.soundpane.mixer-panel")
+        setAccessibilityLabel("Soundpane Mixer")
+        isFloatingPanel = true
+        level = .popUpMenu
+        collectionBehavior = MenuBarController.panelCollectionBehavior(from: [])
+        hidesOnDeactivate = false
+        becomesKeyOnlyIfNeeded = false
+        ignoresMouseEvents = false
+        acceptsMouseMovedEvents = true
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        isMovable = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+    }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
 }

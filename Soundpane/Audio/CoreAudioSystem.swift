@@ -48,14 +48,20 @@ enum ProcessLookup {
 }
 
 final class CoreAudioSystem: SystemAudioProviding {
-    deinit {
-        stop()
+    // Monitor state, HAL listeners and their debouncing all use the same serial
+    // queue as route creation and teardown. No AppKit UI is touched here.
+    private let queue: DispatchQueue
+    private let workspaceNotifications: NotificationCenter
+
+    init(queue: DispatchQueue, workspaceNotifications: NotificationCenter) {
+        self.queue = queue
+        self.workspaceNotifications = workspaceNotifications
     }
 
     private let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "monitor")
     private var handler: (() -> Void)?
     private var pending: DispatchWorkItem?
-    private var timer: Timer?
+    private var timer: DispatchSourceTimer?
     private var sleepObservers: [NSObjectProtocol] = []
     private var wakeWork: [DispatchWorkItem] = []
     private var deviceFollowUpWork: [DispatchWorkItem] = []
@@ -72,14 +78,14 @@ final class CoreAudioSystem: SystemAudioProviding {
     }
 
     func stop() {
-        timer?.invalidate()
+        timer?.cancel()
         timer = nil
         pending?.cancel()
         pending = nil
         cancelWakeWork()
         cancelDeviceFollowUp()
         removeListeners()
-        let center = NSWorkspace.shared.notificationCenter
+        let center = workspaceNotifications
         sleepObservers.forEach { center.removeObserver($0) }
         sleepObservers.removeAll()
         handler = nil
@@ -176,8 +182,7 @@ final class CoreAudioSystem: SystemAudioProviding {
         )
     }
 
-    func outputDeviceControls(defaultOutputUID: String?) -> [OutputDeviceControlState] {
-        let snapshots = outputDevices()
+    func outputDeviceControls(for snapshots: [OutputDeviceSnapshot], defaultOutputUID: String?) -> [OutputDeviceControlState] {
         refreshHeadphoneListeners(for: snapshots)
         refreshVolumeListeners(for: snapshots)
         return snapshots.map { snapshot in
@@ -256,7 +261,7 @@ final class CoreAudioSystem: SystemAudioProviding {
     }
 
     func observeSleep(willSleep: @escaping () -> Void, didWake: @escaping () -> Void) {
-        let center = NSWorkspace.shared.notificationCenter
+        let center = workspaceNotifications
         sleepObservers.forEach { center.removeObserver($0) }
         sleepObservers.removeAll()
         sleepObservers.append(center.addObserver(
@@ -264,8 +269,13 @@ final class CoreAudioSystem: SystemAudioProviding {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.cancelWakeWork()
-            self?.cancelDeviceFollowUp()
+            guard let self else { return }
+            // Publish the lifecycle event immediately on main so stale results
+            // cannot be applied while a slow HAL call is still completing.
+            self.queue.async { [weak self] in
+                self?.cancelWakeWork()
+                self?.cancelDeviceFollowUp()
+            }
             willSleep()
         })
         sleepObservers.append(center.addObserver(
@@ -273,18 +283,23 @@ final class CoreAudioSystem: SystemAudioProviding {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.cancelWakeWork()
+            guard let self else { return }
             didWake()
-            // Bluetooth and the default device often reappear a moment after wake.
-            self?.scheduleWake(didWake, after: 1.5)
-            self?.scheduleWake(didWake, after: 4)
+            // Retry discovery, not the wake lifecycle transition. A delayed
+            // callback must never mark the model awake after a subsequent sleep.
+            self.queue.async { [weak self] in
+                self?.cancelWakeWork()
+                self?.scheduleWake(after: 1.5)
+                self?.scheduleWake(after: 4)
+            }
         })
     }
 
-    private func scheduleWake(_ body: @escaping () -> Void, after seconds: TimeInterval) {
-        let work = DispatchWorkItem(block: body)
+    private func scheduleWake(after seconds: TimeInterval) {
+        guard handler != nil else { return }
+        let work = DispatchWorkItem { [weak self] in self?.handler?() }
         wakeWork.append(work)
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+        queue.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 
     private func cancelWakeWork() {
@@ -305,7 +320,7 @@ final class CoreAudioSystem: SystemAudioProviding {
                 self?.handler?()
             }
             deviceFollowUpWork.append(work)
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+            queue.asyncAfter(deadline: .now() + delay, execute: work)
         }
     }
 
@@ -360,15 +375,19 @@ final class CoreAudioSystem: SystemAudioProviding {
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
-        let block: AudioObjectPropertyListenerBlock = { _, _ in
-            body()
+        let callbackQueue = queue
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            callbackQueue.async { [weak self] in
+                guard self?.handler != nil else { return }
+                body()
+            }
         }
-        let status = AudioObjectAddPropertyListenerBlock(objectID, &address, DispatchQueue.main, block)
+        let status = AudioObjectAddPropertyListenerBlock(objectID, &address, queue, block)
         guard status == noErr else {
             logger.error("Listener \(selector) failed: \(status)")
             return
         }
-        let listener = Listener(objectID: objectID, address: address, block: block)
+        let listener = Listener(objectID: objectID, address: address, queue: queue, block: block)
         if storeOnSystem {
             systemListeners.append(listener)
         } else {
@@ -410,12 +429,13 @@ final class CoreAudioSystem: SystemAudioProviding {
                     mScope: scope,
                     mElement: element
                 )
+                let callbackQueue = queue
                 let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-                    self?.emit(immediate: true)
+                    callbackQueue.async { [weak self] in self?.emit(immediate: true) }
                 }
-                let status = AudioObjectAddPropertyListenerBlock(deviceID, &address, DispatchQueue.main, block)
+                let status = AudioObjectAddPropertyListenerBlock(deviceID, &address, queue, block)
                 guard status == noErr else { continue }
-                installed.append(Listener(objectID: deviceID, address: address, block: block))
+                installed.append(Listener(objectID: deviceID, address: address, queue: queue, block: block))
             }
             if !installed.isEmpty {
                 volumeListeners[deviceID] = installed
@@ -439,15 +459,16 @@ final class CoreAudioSystem: SystemAudioProviding {
                 mScope: kAudioObjectPropertyScopeGlobal,
                 mElement: kAudioObjectPropertyElementMain
             )
+            let callbackQueue = queue
             let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-                self?.emit()
+                callbackQueue.async { [weak self] in self?.emit() }
             }
-            let status = AudioObjectAddPropertyListenerBlock(controlID, &address, DispatchQueue.main, block)
+            let status = AudioObjectAddPropertyListenerBlock(controlID, &address, queue, block)
             guard status == noErr else {
                 logger.error("Headphone listener failed: \(status)")
                 continue
             }
-            headphoneListeners[controlID] = Listener(objectID: controlID, address: address, block: block)
+            headphoneListeners[controlID] = Listener(objectID: controlID, address: address, queue: queue, block: block)
         }
     }
 
@@ -457,26 +478,26 @@ final class CoreAudioSystem: SystemAudioProviding {
     }
 
     private func emit(immediate: Bool = false) {
+        guard handler != nil else { return }
         pending?.cancel()
         let work = DispatchWorkItem { [weak self] in
             self?.handler?()
         }
         pending = work
         if immediate {
-            DispatchQueue.main.async(execute: work)
+            queue.async(execute: work)
         } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+            queue.asyncAfter(deadline: .now() + 0.25, execute: work)
         }
     }
 
     private func startTimer() {
-        timer?.invalidate()
-        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            self?.emit()
-        }
-        timer.tolerance = 1
-        RunLoop.main.add(timer, forMode: .common)
+        timer?.cancel()
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + 5, repeating: .seconds(5), leeway: .seconds(1))
+        timer.setEventHandler { [weak self] in self?.emit() }
         self.timer = timer
+        timer.resume()
     }
 }
 
@@ -484,15 +505,17 @@ private final class Listener {
     let objectID: AudioObjectID
     let address: AudioObjectPropertyAddress
     let block: AudioObjectPropertyListenerBlock
+    private let queue: DispatchQueue
 
-    init(objectID: AudioObjectID, address: AudioObjectPropertyAddress, block: @escaping AudioObjectPropertyListenerBlock) {
+    init(objectID: AudioObjectID, address: AudioObjectPropertyAddress, queue: DispatchQueue, block: @escaping AudioObjectPropertyListenerBlock) {
         self.objectID = objectID
         self.address = address
+        self.queue = queue
         self.block = block
     }
 
     func remove() {
         var address = address
-        AudioObjectRemovePropertyListenerBlock(objectID, &address, DispatchQueue.main, block)
+        AudioObjectRemovePropertyListenerBlock(objectID, &address, queue, block)
     }
 }

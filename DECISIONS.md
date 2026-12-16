@@ -64,7 +64,7 @@ Soundpane’s system output picker sets the Mac default device. Bluetooth as the
 
 When the device list or default output changes, refresh runs immediately (not only after the 0.25 second debounce) and follow-ups fire at 0.75, 2, and 4 seconds so AirPods and other Bluetooth outputs can finish coming up before route start is retried. Bluetooth routes use a larger IO buffer (2048 frames on the device and aggregate), slightly slower gain smoothing, no sub-tap drift compensation (it often crackles on AirPods), and rebuild when the tap sample rate diverges from the headset output. Process-object hold after playback pauses is ~2 seconds so brief Bluetooth silence does not tear the tap down. The engine re-syncs when resolved routes change. A system default change alone does not tear down live taps when an app is still routed to the same output UID. Route resolution still honors a saved device when the HAL reports it alive but the device list snapshot omits it briefly. While audio was playing, a ~1s hold keeps process object IDs in the route list across short `isRunningOutput` gaps, and the engine defers teardown ~0.45s when a route drops so taps are not destroyed during transient churn.
 
-A route is remembered only after `AudioDeviceStart` succeeds. A denied capture prompt or a transient start failure is retried on the next refresh, including the safety timer. If the output format cannot be read, or the tap's trailing buffers are not the tap's channel count and sample rate, the tap is destroyed and the app is left on the system mix. Teardown skips `AudioDeviceStop` when the aggregate or the hardware device is already dead, because that call can block the main thread when Bluetooth disappears, and it still destroys the aggregate and the tap. A failed `AudioHardwareDestroyProcessTap` keeps the tap ID and retries it; a second tap is not created for that app while the first one is stuck.
+A route is remembered only after `AudioDeviceStart` succeeds. A denied capture prompt or a transient start failure is retried on the next refresh, including the safety timer. If the output format cannot be read, or the tap's trailing buffers are not the tap's channel count and sample rate, the tap is destroyed and the app is left on the system mix. Teardown skips `AudioDeviceStop` when the aggregate or the hardware device is already dead, because that call can block when Bluetooth disappears, and it still destroys the aggregate and the tap. A failed `AudioHardwareDestroyProcessTap` keeps the tap ID and retries it; a second tap is not created for that app while the first one is stuck.
 
 ### Persistence
 
@@ -85,3 +85,24 @@ Release and Release-Sandboxed set `ENABLE_HARDENED_RUNTIME` to YES. Debug stays 
 ### What 1.0 does not do
 
 No EQ, hotkeys, notch UI, or music-service integration. No boost above 100%. No third-party packages.
+
+## Mixer responsiveness and Settings handoff
+
+The production monitor, HAL discovery, output writes, tap routing, delayed
+teardown, and meter reads run on one serial audio-control queue. The realtime
+renderer stays on Core Audio's callback thread. The UI publishes cached
+snapshots on main; refresh bursts leave at most one trailing discovery, while
+a route already in flight is followed by the latest requested app settings.
+A sleep or quit generation invalidates late results. Device follow-ups after
+wake refresh discovery without replaying the wake transition. The IO block
+owns its renderer state until Core Audio releases the block.
+
+The menu keeps its existing content in a nonactivating AppKit panel. Opening
+Settings orders its window once, with a single activation on the next AppKit
+turn, not timed focus retries. Reading the login-item status is asynchronous:
+only an explicit toggle can register or unregister the app. A pending
+approval is not registered again. The meter timer runs only with the mixer
+open and meter changes do not restyle the AppKit window tree.
+
+Slow discovery and route operations are logged locally at 100 ms or above
+under the responsiveness category without adding names or device IDs.

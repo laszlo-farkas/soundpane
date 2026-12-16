@@ -1,16 +1,21 @@
 import AppKit
 import SwiftUI
+import os
 
 extension Notification.Name {
   static let soundpaneCloseMenuPopover = Notification.Name("SoundpaneCloseMenuPopover")
 }
 
 enum SoundpanePreferences {
+  private static let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "windows")
+
   @MainActor
   static func open() {
     guard AppModelHolder.resolvedModel() != nil else { return }
 
+    logger.info("Received Settings action")
+    let screen = AppWindowPresentation.activeScreen()
     NotificationCenter.default.post(name: .soundpaneCloseMenuPopover, object: nil)
-    SettingsWindowController.shared.present()
+    SettingsWindowController.shared.present(on: screen)
   }
 }

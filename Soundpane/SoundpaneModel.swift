@@ -1,5 +1,7 @@
 import Combine
 import Foundation
+import os
+import ServiceManagement
 
 @MainActor
 final class SoundpaneModel: ObservableObject {
@@ -19,6 +21,9 @@ final class SoundpaneModel: ObservableObject {
     @Published private(set) var appMeterLevels: [String: Double] = [:]
     @Published private(set) var outputMeterLevels: [String: Double] = [:]
     @Published var isAddingApp = false
+    @Published private(set) var loginItemEnabled: Bool?
+    @Published private(set) var loginItemBusy = false
+    @Published private(set) var loginItemMessage: String?
 
     let updates = UpdateCoordinator()
 
@@ -33,12 +38,38 @@ final class SoundpaneModel: ObservableObject {
     private var isShutdown = false
     private var sleeping = false
     private var forceEngineSync = false
-    private var lastPublishedDefaultOutputUID: String?
+    // Production gives the monitor and routing engine this same serial queue.
+    // Nil is used by in-memory model tests with synchronous providers.
+    private let audioQueue: DispatchQueue?
+    private let loginQueue = DispatchQueue(label: "soundpane.login-item", qos: .userInitiated)
+    private let loginItem: LaunchAtLogin.Service
+    private nonisolated static let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "responsiveness")
+    private var audioGeneration: UInt64 = 0
+    private var snapshot: AudioSnapshot?
+    private var refreshRunning = false
+    private var refreshPending = false
+    private var routeSyncRunning = false
+    private var routeSyncPending = false
+    private var meterReadRunning = false
+
+    private struct AudioSnapshot {
+        var processes: [ProcessSnapshot]
+        var devices: [OutputDeviceSnapshot]
+        var systemOutput: SystemOutputState
+        var outputControls: [OutputDeviceControlState]
+        var additionallyAvailableOutputs: Set<String>
+    }
+
+    private typealias HardwareChange = (SystemAudioProviding) -> Bool
+    private var pendingHardwareChanges: [(String?, HardwareChange)] = []
+    private var hardwareChangeRunning = false
 
     init(
         store: SettingsStore,
         engine: AudioRoutingEngine,
         system: SystemAudioProviding,
+        audioQueue: DispatchQueue? = nil,
+        loginItem: LaunchAtLogin.Service = .system,
         now: @escaping () -> Date = Date.init,
         recentWindow: TimeInterval = AudioSessionModel.defaultRecentWindow
     ) {
@@ -47,23 +78,22 @@ final class SoundpaneModel: ObservableObject {
         self.store = store
         self.engine = engine
         self.system = system
+        self.audioQueue = audioQueue
+        self.loginItem = loginItem
         self.now = now
         self.session = AudioSessionModel(settings: loaded, pinnedApps: pins, recentWindow: recentWindow)
         self.lastSaved = session.settings
         self.lastSavedPins = pins
-        engine.onDevicePropertiesChanged = { [weak self] in
-            Self.onMain {
-                guard let self, !self.sleeping, !self.isShutdown else { return }
-                self.refresh()
+        runAudio({ [weak self] in
+            engine.onDevicePropertiesChanged = { [weak self] in
+                Self.onMain { self?.refresh() }
             }
-        }
-        system.observeSleep(
-            willSleep: { [weak self] in Self.onMain { self?.handleSleep() } },
-            didWake: { [weak self] in Self.onMain { self?.handleWake() } }
-        )
-        system.start { [weak self] in
-            Self.onMain { self?.refresh() }
-        }
+            system.observeSleep(
+                willSleep: { [weak self] in Self.onMain { self?.handleSleep() } },
+                didWake: { [weak self] in Self.onMain { self?.handleWake() } }
+            )
+            system.start { [weak self] in Self.onMain { self?.refresh() } }
+        }) { _ in }
         refresh()
     }
 
@@ -72,7 +102,7 @@ final class SoundpaneModel: ObservableObject {
         return InstalledAudioAppCatalog.discover().filter { !pinned.contains($0.bundleID) }
     }
 
-    private static func onMain(_ body: @escaping @MainActor () -> Void) {
+    private nonisolated static func onMain(_ body: @escaping @MainActor () -> Void) {
         let work = {
             MainActor.assumeIsolated {
                 body()
@@ -81,7 +111,7 @@ final class SoundpaneModel: ObservableObject {
         if Thread.isMainThread {
             work()
         } else {
-            DispatchQueue.main.async(execute: work)
+            DispatchQueue.main.async(execute: DispatchWorkItem(block: work))
         }
     }
 
@@ -101,6 +131,9 @@ final class SoundpaneModel: ObservableObject {
     func setOutputDevice(bundleID: String, uid: String?, name: String?) {
         session.setOutputDevice(bundleID: bundleID, uid: uid, name: name)
         publish()
+        if let uid, let snapshot, !snapshot.devices.contains(where: { $0.uid == uid }) {
+            refresh()
+        }
     }
 
     func resetAll() {
@@ -109,57 +142,70 @@ final class SoundpaneModel: ObservableObject {
     }
 
     func setSystemVolume(_ volume: Double) {
-        guard system.setSystemVolume(volume) else { return }
-        refreshOutputControls()
+        enqueueHardwareChange(slider: "system") { $0.setSystemVolume(volume) }
     }
 
     func setSystemMuted(_ isMuted: Bool) {
-        guard system.setSystemMuted(isMuted) else { return }
-        refreshOutputControls()
+        enqueueHardwareChange { $0.setSystemMuted(isMuted) }
     }
 
     func setSystemOutputDevice(uid: String) {
         guard !uid.isEmpty else { return }
-        if system.setDefaultOutputDevice(uid: uid) {
-            refresh()
-        }
+        enqueueHardwareChange { $0.setDefaultOutputDevice(uid: uid) }
     }
 
     func setOutputDeviceVolume(uid: String, volume: Double) {
-        guard system.setOutputDeviceVolume(uid: uid, volume: volume) else { return }
-        refreshOutputControls()
+        enqueueHardwareChange(slider: "device:" + uid) { $0.setOutputDeviceVolume(uid: uid, volume: volume) }
     }
 
     func setOutputDeviceMuted(uid: String, isMuted: Bool) {
-        guard system.setOutputDeviceMuted(uid: uid, isMuted: isMuted) else { return }
-        refreshOutputControls()
+        enqueueHardwareChange { $0.setOutputDeviceMuted(uid: uid, isMuted: isMuted) }
     }
 
     func setListedOutputVolume(uid: String, volume: Double) {
-        if uid == system.defaultOutputUID() {
-            setSystemVolume(volume)
-        } else {
-            setOutputDeviceVolume(uid: uid, volume: volume)
+        enqueueHardwareChange(slider: "device:" + uid) { system in
+            uid == system.defaultOutputUID()
+                ? system.setSystemVolume(volume)
+                : system.setOutputDeviceVolume(uid: uid, volume: volume)
         }
     }
 
     func setListedOutputMuted(uid: String, isMuted: Bool) {
-        if uid == system.defaultOutputUID() {
-            setSystemMuted(isMuted)
-        } else {
-            setOutputDeviceMuted(uid: uid, isMuted: isMuted)
+        enqueueHardwareChange { system in
+            uid == system.defaultOutputUID()
+                ? system.setSystemMuted(isMuted)
+                : system.setOutputDeviceMuted(uid: uid, isMuted: isMuted)
         }
     }
 
     func setHeadphoneListeningMode(_ mode: HeadphoneListeningMode, deviceUID: String) {
-        guard system.setHeadphoneListeningMode(mode, deviceUID: deviceUID) else { return }
-        refreshOutputControls()
+        enqueueHardwareChange { $0.setHeadphoneListeningMode(mode, deviceUID: deviceUID) }
     }
 
-    private func refreshOutputControls() {
-        let defaultUID = system.defaultOutputUID()
-        outputDeviceControls = system.outputDeviceControls(defaultOutputUID: defaultUID)
-        systemOutput = system.systemOutputState()
+    private func enqueueHardwareChange(slider: String? = nil, _ action: @escaping HardwareChange) {
+        guard !isShutdown, !sleeping else { return }
+        // Keep only the latest adjacent value during a drag. A device switch
+        // or mute is an ordering boundary and cannot be skipped.
+        if let slider, let last = pendingHardwareChanges.last, last.0 == slider {
+            pendingHardwareChanges[pendingHardwareChanges.count - 1] = (slider, action)
+        } else {
+            pendingHardwareChanges.append((slider, action))
+        }
+        drainHardwareChanges()
+    }
+
+    private func drainHardwareChanges() {
+        guard !isShutdown, !sleeping, !hardwareChangeRunning,
+              !pendingHardwareChanges.isEmpty else { return }
+        let (_, change) = pendingHardwareChanges.removeFirst()
+        let generation = audioGeneration
+        hardwareChangeRunning = true
+        runAudio({ [system] in change(system) }) { [weak self] changed in
+            guard let self else { return }
+            self.hardwareChangeRunning = false
+            if generation == self.audioGeneration, changed { self.refresh() }
+            self.drainHardwareChanges()
+        }
     }
 
     func addPinnedApp(_ app: IdleAppSnapshot) {
@@ -178,16 +224,39 @@ final class SoundpaneModel: ObservableObject {
         publish()
     }
 
-    var launchAtLogin: Bool {
-        LaunchAtLogin.isEnabled
+    func loadLaunchAtLogin() {
+        guard !loginItemBusy else { return }
+        loginItemBusy = true
+        loginQueue.async { [weak self, loginItem] in
+            let status = loginItem.status()
+            DispatchQueue.main.async { [weak self] in
+                self?.finishLoginItemUpdate(status)
+            }
+        }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
-        do {
-            _ = try LaunchAtLogin.setEnabled(enabled)
-        } catch {
-            statusMessage = "Could not update login item."
+        guard loginItemEnabled != nil, !loginItemBusy else { return }
+        loginItemBusy = true
+        loginQueue.async { [weak self, loginItem] in
+            let result = Result { try loginItem.setEnabled(enabled) }
+            let status = (try? result.get()) ?? loginItem.status()
+            DispatchQueue.main.async { [weak self] in
+                self?.finishLoginItemUpdate(status, failed: (try? result.get()) == nil)
+            }
         }
+    }
+
+    private func finishLoginItemUpdate(_ status: SMAppService.Status, failed: Bool = false) {
+        loginItemEnabled = status == .enabled || status == .requiresApproval
+        if failed {
+            loginItemMessage = "Could not update the login item."
+        } else if status == .requiresApproval {
+            loginItemMessage = "Allow Soundpane in System Settings → Login Items & Extensions."
+        } else {
+            loginItemMessage = nil
+        }
+        loginItemBusy = false
     }
 
     func requestAddApp() {
@@ -196,24 +265,68 @@ final class SoundpaneModel: ObservableObject {
 
     func refresh() {
         guard !isShutdown, !sleeping else { return }
-        session.ingest(system.processes(), now: now())
-        publish()
+        if refreshRunning {
+            refreshPending = true
+            return
+        }
+        refreshRunning = true
+        let generation = audioGeneration
+        let requestedUIDs = Set(session.settings.values.compactMap(\.outputDeviceUID))
+        runAudio({ [system] in
+            let start = DispatchTime.now()
+            let processes = system.processes()
+            let devices = system.outputDevices()
+            let output = system.systemOutputState()
+            let listed = Set(devices.map(\.uid))
+            let additional = requestedUIDs.subtracting(listed).filter { system.outputDeviceIsAvailable(uid: $0) }
+            let controls = system.outputDeviceControls(for: devices, defaultOutputUID: output.outputDeviceUID)
+            Self.logSlowOperation("audio discovery", since: start)
+            return AudioSnapshot(processes: processes, devices: devices, systemOutput: output,
+                                 outputControls: controls, additionallyAvailableOutputs: additional)
+        }) { [weak self] result in
+            guard let self else { return }
+            self.refreshRunning = false
+            let again = self.refreshPending
+            self.refreshPending = false
+            if self.audioGeneration == generation, !self.isShutdown, !self.sleeping {
+                self.snapshot = result
+                self.session.ingest(result.processes, now: self.now())
+                if self.devices != result.devices { self.devices = result.devices }
+                if self.systemOutput != result.systemOutput { self.systemOutput = result.systemOutput }
+                if self.outputDeviceControls != result.outputControls { self.outputDeviceControls = result.outputControls }
+                self.publish()
+            }
+            if again { self.refresh() }
+        }
     }
 
     func refreshMeterLevels() {
-        guard !isShutdown else { return }
-        let levels = engine.meterLevels().mapValues { Double($0) }
-        let outputs = engine.outputMeterLevels().mapValues { Double($0) }
-        guard levels != appMeterLevels || outputs != outputMeterLevels else { return }
-        appMeterLevels = levels
-        outputMeterLevels = outputs
+        guard !isShutdown, !sleeping, !meterReadRunning else { return }
+        meterReadRunning = true
+        let generation = audioGeneration
+        runAudio({ [engine] in
+            (engine.meterLevels().mapValues(Double.init), engine.outputMeterLevels().mapValues(Double.init))
+        }) { [weak self] result in
+            guard let self else { return }
+            self.meterReadRunning = false
+            guard self.audioGeneration == generation, !self.isShutdown, !self.sleeping else { return }
+            if result.0 != self.appMeterLevels { self.appMeterLevels = result.0 }
+            if result.1 != self.outputMeterLevels { self.outputMeterLevels = result.1 }
+        }
     }
 
     func handleSleep() {
-        guard !isShutdown else { return }
+        guard !isShutdown, !sleeping else { return }
         sleeping = true
-        engine.suspendAll()
+        audioGeneration &+= 1
+        snapshot = nil
+        refreshPending = false
+        routeSyncPending = false
+        pendingHardwareChanges.removeAll()
         lastApplied = []
+        appMeterLevels = [:]
+        outputMeterLevels = [:]
+        runAudio({ [engine] in engine.suspendAll() }) { _ in }
     }
 
     func handleWake() {
@@ -221,29 +334,29 @@ final class SoundpaneModel: ObservableObject {
         sleeping = false
         forceEngineSync = true
         refresh()
-        refreshOutputControls()
     }
 
-    func shutdown() {
+    func shutdown(completion: @escaping @MainActor () -> Void = {}) {
         guard !isShutdown else { return }
         isShutdown = true
-        system.stop()
-        engine.shutdown()
+        audioGeneration &+= 1
+        pendingHardwareChanges.removeAll()
         lastApplied = []
+        runAudio({ [system, engine] in
+            system.stop()
+            engine.onDevicePropertiesChanged = nil
+            engine.shutdown()
+        }) { _ in completion() }
     }
 
     private func publish() {
-        guard !sleeping else { return }
         let moment = now()
-        let deviceList = system.outputDevices()
-        let defaultUID = system.defaultOutputUID()
-        lastPublishedDefaultOutputUID = defaultUID
-        devices = deviceList
-        systemOutput = system.systemOutputState()
-        outputDeviceControls = system.outputDeviceControls(defaultOutputUID: defaultUID)
-        rows = session.rows(devices: deviceList, defaultOutputUID: defaultUID, now: moment)
-        pinnedApps = session.pinnedApps
-        hasCustomSettings = !session.settings.isEmpty
+        let output = snapshot?.systemOutput.outputDeviceUID
+        let nextRows = session.rows(devices: devices, defaultOutputUID: output, now: moment)
+        if rows != nextRows { rows = nextRows }
+        if pinnedApps != session.pinnedApps { pinnedApps = session.pinnedApps }
+        let custom = !session.settings.isEmpty
+        if hasCustomSettings != custom { hasCustomSettings = custom }
         if session.settings != lastSaved {
             store.save(session.settings)
             lastSaved = session.settings
@@ -252,18 +365,58 @@ final class SoundpaneModel: ObservableObject {
             store.savePinned(session.pinnedApps)
             lastSavedPins = session.pinnedApps
         }
-        let routes = session.routes(
-            devices: deviceList,
-            defaultOutputUID: defaultUID,
-            now: moment,
-            isOutputAvailable: { [system] uid in system.outputDeviceIsAvailable(uid: uid) }
-        )
-        if forceEngineSync || routes != lastApplied {
-            let started = engine.sync(routes: routes)
-            lastApplied = routes.filter { started.contains($0.bundleID) }
-            forceEngineSync = false
-        }
-        statusMessage = engine.statusMessage
+        reconcileRoutes()
     }
 
+    private func reconcileRoutes() {
+        guard !sleeping, !isShutdown, let snapshot else { return }
+        if routeSyncRunning {
+            routeSyncPending = true
+            return
+        }
+        let routes = session.routes(
+            devices: snapshot.devices,
+            defaultOutputUID: snapshot.systemOutput.outputDeviceUID,
+            now: now(),
+            isOutputAvailable: { snapshot.additionallyAvailableOutputs.contains($0) }
+        )
+        guard forceEngineSync || routes != lastApplied else { return }
+        let generation = audioGeneration
+        forceEngineSync = false
+        routeSyncRunning = true
+        runAudio({ [engine] in
+            let start = DispatchTime.now()
+            let started = engine.sync(routes: routes)
+            Self.logSlowOperation("route update", since: start)
+            return (started, engine.statusMessage)
+        }) { [weak self] result in
+            guard let self else { return }
+            self.routeSyncRunning = false
+            let again = self.routeSyncPending
+            self.routeSyncPending = false
+            if self.audioGeneration == generation, !self.isShutdown, !self.sleeping {
+                self.lastApplied = routes.filter { result.0.contains($0.bundleID) }
+                if self.statusMessage != result.1 { self.statusMessage = result.1 }
+            }
+            if again { self.reconcileRoutes() }
+        }
+    }
+
+    private func runAudio<T>(_ job: @escaping () -> T, completion: @escaping @MainActor (T) -> Void) {
+        guard let audioQueue else {
+            completion(job())
+            return
+        }
+        audioQueue.async(execute: DispatchWorkItem {
+            let result = job()
+            DispatchQueue.main.async { completion(result) }
+        })
+    }
+
+    private nonisolated static func logSlowOperation(_ operation: String, since start: DispatchTime) {
+        let millis = (DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1_000_000
+        if millis >= 100 {
+            logger.notice("Slow \(operation, privacy: .public): \(millis, privacy: .public) ms")
+        }
+    }
 }

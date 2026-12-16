@@ -88,10 +88,6 @@ struct MenuBarPanel: View {
         .background { MenuBarExtraWindowConfigurator() }
         .fixedSize(horizontal: true, vertical: true)
         .environment(\.controlActiveState, .active)
-        .onAppear { model.refresh() }
-        .onReceive(Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()) { _ in
-            model.refreshMeterLevels()
-        }
     }
 
     private var panelTitle: some View {

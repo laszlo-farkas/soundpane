@@ -11,14 +11,12 @@ private enum LegacyChromeSubviewID {
 /// Keeps `MenuBarExtra` windows transparent so system materials / `glassEffect` show through.
 struct MenuBarExtraWindowConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
-        let anchor = PanelChromeAnchorView()
-        DispatchQueue.main.async { Self.apply(to: anchor) }
-        return anchor
+        PanelChromeAnchorView()
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async { Self.apply(to: nsView) }
-    }
+    // Meters can update 20 times a second. Only attachment or appearance
+    // changes require another traversal of the AppKit window contents.
+    func updateNSView(_ nsView: NSView, context: Context) {}
 
     fileprivate static func apply(to anchor: NSView) {
         guard let window = anchor.window, let contentView = window.contentView else { return }
@@ -140,14 +138,26 @@ struct MenuBarExtraWindowConfigurator: NSViewRepresentable {
 }
 
 private final class PanelChromeAnchorView: NSView {
+    private var updateScheduled = false
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        MenuBarExtraWindowConfigurator.apply(to: self)
+        scheduleChromeUpdate()
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        MenuBarExtraWindowConfigurator.apply(to: self)
+        scheduleChromeUpdate()
+    }
+
+    private func scheduleChromeUpdate() {
+        guard window != nil, !updateScheduled else { return }
+        updateScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.updateScheduled = false
+            MenuBarExtraWindowConfigurator.apply(to: self)
+        }
     }
 }
 

@@ -1,4 +1,6 @@
 import XCTest
+import Combine
+import ServiceManagement
 
 @MainActor
 final class SoundpaneModelTests: XCTestCase {
@@ -195,6 +197,154 @@ final class SoundpaneModelTests: XCTestCase {
         XCTAssertEqual(harness.system.systemVolume, 1)
         XCTAssertEqual(harness.store.load()["us.zoom.xos"]?.volume, 2)
     }
+    func testSlowDiscoveryLeavesMainActorFreeAndCoalescesRefreshes() async {
+        let harness = Harness()
+        let readStarted = expectation(description: "discovery started")
+        let followUp = expectation(description: "single trailing refresh")
+        let release = DispatchSemaphore(value: 0)
+        var calls = 0  // Only touched by the test audio queue until shutdown completes.
+        harness.system.readProcesses = {
+            XCTAssertFalse(Thread.isMainThread)
+            calls += 1
+            if calls == 1 {
+                readStarted.fulfill()
+                XCTAssertEqual(release.wait(timeout: .now() + 2), .success)
+            }
+            if calls == 2 { followUp.fulfill() }
+            return []
+        }
+        let model = harness.makeModel(queue: DispatchQueue(label: "test.audio.discovery"))
+        await fulfillment(of: [readStarted], timeout: 1)
+        let mainTurn = expectation(description: "UI queue remains available")
+        DispatchQueue.main.async {
+            for _ in 0..<20 { model.refresh() }
+            mainTurn.fulfill()
+        }
+        await fulfillment(of: [mainTurn], timeout: 1)
+        release.signal()
+        await fulfillment(of: [followUp], timeout: 1)
+        await stop(model)
+        XCTAssertEqual(calls, 2)
+    }
+
+    func testStaleDiscoveryDoesNotPublishAfterSleepAndWake() async {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        let first = expectation(description: "old discovery in flight")
+        let release = DispatchSemaphore(value: 0)
+        let oldProcess = harness.playing("test.old", "Old")
+        let freshProcess = harness.playing("test.fresh", "Fresh")
+        var calls = 0
+        harness.system.readProcesses = {
+            calls += 1
+            if calls == 1 {
+                first.fulfill()
+                XCTAssertEqual(release.wait(timeout: .now() + 2), .success)
+                return [oldProcess]
+            }
+            return [freshProcess]
+        }
+        let model = harness.makeModel(
+            pinned: [PinnedApp(bundleID: "test.old", displayName: "Old"), PinnedApp(bundleID: "test.fresh", displayName: "Fresh")],
+            queue: DispatchQueue(label: "test.audio.sleep")
+        )
+        let fresh = expectation(description: "fresh snapshot published")
+        var published: [[String]] = []
+        let token = model.$rows.dropFirst().sink { rows in
+            let producing = rows.filter(\.isProducingAudio).map(\.bundleID)
+            published.append(producing)
+            if producing == ["test.fresh"] { fresh.fulfill() }
+        }
+        await fulfillment(of: [first], timeout: 1)
+        model.handleSleep()
+        model.handleWake()
+        release.signal()
+        await fulfillment(of: [fresh], timeout: 2)
+        await stop(model)
+        XCTAssertEqual(published, [["test.fresh"]])
+        XCTAssertGreaterThanOrEqual(harness.engine.suspendCount, 1)
+        withExtendedLifetime(token) {}
+    }
+
+    func testSlowRouteApplyUsesLatestSliderGainWithoutBlockingMain() async {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = [harness.playing("test.audio", "Test Audio")]
+        let first = expectation(description: "first routing call blocked on audio queue")
+        let second = expectation(description: "latest gain reconciled")
+        let release = DispatchSemaphore(value: 0)
+        harness.engine.onSync = { count in
+            XCTAssertFalse(Thread.isMainThread)
+            if count == 1 {
+                first.fulfill()
+                XCTAssertEqual(release.wait(timeout: .now() + 2), .success)
+            } else if count == 2 { second.fulfill() }
+        }
+        let model = harness.makeModel(
+            pinned: [PinnedApp(bundleID: "test.audio", displayName: "Test Audio")],
+            queue: DispatchQueue(label: "test.audio.routes")
+        )
+        model.setVolume(bundleID: "test.audio", volume: 0.4)
+        await fulfillment(of: [first], timeout: 1)
+        model.setVolume(bundleID: "test.audio", volume: 0.5)
+        model.setVolume(bundleID: "test.audio", volume: 0.8)
+        XCTAssertEqual(model.rows.first?.setting.volume, 0.8)
+        release.signal()
+        await fulfillment(of: [second], timeout: 1)
+        await stop(model)
+        XCTAssertEqual(harness.engine.applied.map { $0.first?.gain }, [
+            AppAudioSetting(volume: 0.4, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil).gain,
+            AppAudioSetting(volume: 0.8, isMuted: false, outputDeviceUID: nil, outputDeviceName: nil).gain
+        ])
+    }
+
+    func testOpeningSettingsReadsExistingLoginItemWithoutWritingIt() async {
+        let harness = Harness()
+        let unexpectedWrite = expectation(description: "opening settings never registers or unregisters")
+        unexpectedWrite.isInverted = true
+        let service = LaunchAtLogin.Service(
+            status: {
+                XCTAssertFalse(Thread.isMainThread)
+                return .enabled
+            },
+            register: { unexpectedWrite.fulfill() },
+            unregister: { unexpectedWrite.fulfill() }
+        )
+        let model = harness.makeModel(loginItem: service)
+        let loaded = expectation(description: "enabled state loaded")
+        let token = model.$loginItemEnabled.dropFirst().sink { value in
+            if value == true { loaded.fulfill() }
+        }
+        model.loadLaunchAtLogin()
+        await fulfillment(of: [loaded], timeout: 1)
+        await fulfillment(of: [unexpectedWrite], timeout: 0.1)
+        withExtendedLifetime(token) {}
+    }
+
+    func testPendingApprovalIsNotRegisteredTwiceButCanBeDisabled() throws {
+        var status = SMAppService.Status.requiresApproval
+        var writes = [String]()
+        let service = LaunchAtLogin.Service(
+            status: { status },
+            register: { writes.append("register"); status = .enabled },
+            unregister: { writes.append("unregister"); status = .notRegistered }
+        )
+        XCTAssertEqual(try service.setEnabled(true), .requiresApproval)
+        XCTAssertTrue(writes.isEmpty)
+        XCTAssertEqual(try service.setEnabled(false), .notRegistered)
+        XCTAssertEqual(try service.setEnabled(false), .notRegistered)
+        XCTAssertEqual(try service.setEnabled(true), .enabled)
+        XCTAssertEqual(writes, ["unregister", "register"])
+    }
+
+    private func stop(_ model: SoundpaneModel) async {
+        let stopped = expectation(description: "audio queue stopped")
+        model.shutdown { stopped.fulfill() }
+        await fulfillment(of: [stopped], timeout: 2)
+    }
+
 }
 
 @MainActor
@@ -210,7 +360,11 @@ private final class Harness {
         store = SettingsStore(storage: MemoryStore())
     }
 
-    func makeModel(pinned: [PinnedApp] = []) -> SoundpaneModel {
+    func makeModel(
+        pinned: [PinnedApp] = [],
+        queue: DispatchQueue? = nil,
+        loginItem: LaunchAtLogin.Service = .system
+    ) -> SoundpaneModel {
         if !pinned.isEmpty {
             store.savePinned(pinned)
         }
@@ -219,6 +373,8 @@ private final class Harness {
             store: store,
             engine: engine,
             system: system,
+            audioQueue: queue,
+            loginItem: loginItem,
             now: { clock.date },
             recentWindow: 180
         )
@@ -253,7 +409,8 @@ private final class FakeSystem: SystemAudioProviding {
 
     func stop() {}
 
-    func processes() -> [ProcessSnapshot] { processList }
+    var readProcesses: (() -> [ProcessSnapshot])?
+    func processes() -> [ProcessSnapshot] { readProcesses?() ?? processList }
 
     func outputDevices() -> [OutputDeviceSnapshot] { deviceList }
 
@@ -292,8 +449,8 @@ private final class FakeSystem: SystemAudioProviding {
         return true
     }
 
-    func outputDeviceControls(defaultOutputUID: String?) -> [OutputDeviceControlState] {
-        deviceList.map { device in
+    func outputDeviceControls(for devices: [OutputDeviceSnapshot], defaultOutputUID: String?) -> [OutputDeviceControlState] {
+        devices.map { device in
             OutputDeviceControlState(
                 uid: device.uid,
                 name: device.name,
@@ -331,10 +488,12 @@ private final class FakeEngine: AudioRoutingEngine {
     private(set) var syncCount = 0
     var failing: Set<String> = []
     var statusMessage: String?
+    var onSync: ((Int) -> Void)?
     var onDevicePropertiesChanged: (() -> Void)?
 
     func sync(routes: [RouteRequest]) -> Set<String> {
         syncCount += 1
+        onSync?(syncCount)
         applied.append(routes)
         return Set(routes.map(\.bundleID).filter { !failing.contains($0) })
     }

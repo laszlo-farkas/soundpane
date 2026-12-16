@@ -12,6 +12,12 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
     private(set) var statusMessage: String?
     var onDevicePropertiesChanged: (() -> Void)?
 
+    private let queue: DispatchQueue
+
+    init(queue: DispatchQueue) {
+        self.queue = queue
+    }
+
     private let routeReleaseDelay: TimeInterval = 0.45
 
     func sync(routes: [RouteRequest]) -> Set<String> {
@@ -35,7 +41,7 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
                 continue
             }
             do {
-                let route = try LiveRoute(request, logger: logger) { [weak self] in
+                let route = try LiveRoute(request, logger: logger, queue: queue) { [weak self] in
                     self?.onDevicePropertiesChanged?()
                 }
                 live[request.bundleID] = route
@@ -93,7 +99,7 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
             self?.stop(bundleID)
         }
         pendingStops[bundleID] = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + routeReleaseDelay, execute: work)
+        queue.asyncAfter(deadline: .now() + routeReleaseDelay, execute: work)
     }
 
     private func cancelPendingStop(_ bundleID: String) {
@@ -107,12 +113,25 @@ final class CoreAudioRoutingEngine: AudioRoutingEngine {
     }
 }
 
+/// Owned by both the route and the HAL's IO block. If the device refuses
+/// teardown, a callback retained by Core Audio still has valid renderer state.
+private final class RouteRenderState {
+    let pointer: UnsafeMutableRawPointer
+
+    init?(_ gain: Float) {
+        guard let pointer = soundpane_render_state_create(gain, 0, 1) else { return nil }
+        self.pointer = pointer
+    }
+
+    deinit { soundpane_render_state_destroy(pointer) }
+}
+
 private final class LiveRoute {
     let bundleID: String
     let processObjectIDs: [UInt32]
     let outputDeviceUID: String
-    private let state: UnsafeMutableRawPointer
-    private var stateReleased = false
+    private let renderState: RouteRenderState
+    private var state: UnsafeMutableRawPointer { renderState.pointer }
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
@@ -126,17 +145,19 @@ private final class LiveRoute {
     private var watchers: [DeviceWatcher] = []
     private let logger: Logger
     private let onDeviceChanged: () -> Void
+    private let queue: DispatchQueue
 
-    init(_ request: RouteRequest, logger: Logger, onDeviceChanged: @escaping () -> Void) throws {
+    init(_ request: RouteRequest, logger: Logger, queue: DispatchQueue, onDeviceChanged: @escaping () -> Void) throws {
         self.bundleID = request.bundleID
         self.processObjectIDs = request.processObjectIDs
         self.outputDeviceUID = request.outputDeviceUID
         self.logger = logger
+        self.queue = queue
         self.onDeviceChanged = onDeviceChanged
-        guard let state = soundpane_render_state_create(request.gain, 0, 1) else {
+        guard let renderState = RouteRenderState(request.gain) else {
             throw EngineFailure("The audio renderer could not be created.", permission: false)
         }
-        self.state = state
+        self.renderState = renderState
         do {
             try build(request)
         } catch {
@@ -150,7 +171,7 @@ private final class LiveRoute {
     }
 
     var isFullyTornDown: Bool {
-        stateReleased && tapID == kAudioObjectUnknown
+        retired && tapID == kAudioObjectUnknown
     }
 
     func matches(_ request: RouteRequest) -> Bool {
@@ -195,7 +216,8 @@ private final class LiveRoute {
     }
 
     func meterLevel() -> Float {
-        soundpane_render_state_meter_level(state)
+        guard !retired else { return 0 }
+        return soundpane_render_state_meter_level(state)
     }
 
     func teardown() {
@@ -215,7 +237,6 @@ private final class LiveRoute {
             AudioHardwareDestroyAggregateDevice(aggregateID)
             aggregateID = kAudioObjectUnknown
         }
-        releaseState()
         if tapID != kAudioObjectUnknown {
             if AudioHardwareDestroyProcessTap(tapID) == noErr {
                 tapID = kAudioObjectUnknown
@@ -302,11 +323,12 @@ private final class LiveRoute {
         installVolumeScalarWatchers(on: hardwareID)
         syncOutputVolumeScalar()
 
-        let statePointer = state
         let offset = bufferOffset
         let channels = tapChannelCount
-        let block: AudioDeviceIOBlock = { _, input, _, output, _ in
-            soundpane_render(input, output, statePointer, offset, channels)
+        let block: AudioDeviceIOBlock = { [renderState] _, input, _, output, _ in
+            withExtendedLifetime(renderState) {
+                soundpane_render(input, output, renderState.pointer, offset, channels)
+            }
         }
         var createdProc: AudioDeviceIOProcID?
         let procStatus = AudioDeviceCreateIOProcIDWithBlock(&createdProc, createdAggregate, nil, block)
@@ -380,7 +402,10 @@ private final class LiveRoute {
             (kAudioDevicePropertyDeviceIsAlive, kAudioObjectPropertyScopeGlobal),
         ]
         for (selector, scope) in watches {
-            let watcher = DeviceWatcher(deviceID: deviceID, selector: selector, scope: scope, onChange: onDeviceChanged)
+            let watcher = DeviceWatcher(deviceID: deviceID, selector: selector, scope: scope, queue: queue) { [weak self] in
+                guard let self, !self.retired else { return }
+                self.onDeviceChanged()
+            }
             if watcher.install() {
                 watchers.append(watcher)
             }
@@ -402,6 +427,7 @@ private final class LiveRoute {
                 deviceID: deviceID,
                 selector: selector,
                 scope: kAudioObjectPropertyScopeOutput,
+                queue: queue,
                 onChange: { [weak self] in self?.syncOutputVolumeScalar() }
             )
             if watcher.install() {
@@ -411,6 +437,7 @@ private final class LiveRoute {
                 deviceID: deviceID,
                 selector: selector,
                 scope: kAudioObjectPropertyScopeGlobal,
+                queue: queue,
                 onChange: { [weak self] in self?.syncOutputVolumeScalar() }
             )
             if mainWatcher.install() {
@@ -420,7 +447,7 @@ private final class LiveRoute {
     }
 
     private func syncOutputVolumeScalar() {
-        guard hardwareDeviceID != kAudioObjectUnknown else { return }
+        guard !retired, hardwareDeviceID != kAudioObjectUnknown else { return }
         guard let control = SystemVolumeControl.read(deviceID: hardwareDeviceID) else {
             lastSyncedOutputScalar = 1
             soundpane_render_state_set_output_scalar(state, 1)
@@ -439,11 +466,7 @@ private final class LiveRoute {
         soundpane_render_state_set_output_scalar(state, scalar)
     }
 
-    private func releaseState() {
-        guard !stateReleased else { return }
-        stateReleased = true
-        soundpane_render_state_destroy(state)
-    }
+
 }
 
 private final class DeviceWatcher {
@@ -451,27 +474,30 @@ private final class DeviceWatcher {
     let address: AudioObjectPropertyAddress
     let block: AudioObjectPropertyListenerBlock
     private var installed = false
+    private let queue: DispatchQueue
 
     init(
         deviceID: AudioObjectID,
         selector: AudioObjectPropertySelector,
         scope: AudioObjectPropertyScope,
+        queue: DispatchQueue,
         onChange: @escaping () -> Void
     ) {
         self.deviceID = deviceID
+        self.queue = queue
         address = AudioObjectPropertyAddress(
             mSelector: selector,
             mScope: scope,
             mElement: kAudioObjectPropertyElementMain
         )
         block = { _, _ in
-            DispatchQueue.main.async(execute: onChange)
+            queue.async(execute: DispatchWorkItem(block: onChange))
         }
     }
 
     func install() -> Bool {
         var address = address
-        let status = AudioObjectAddPropertyListenerBlock(deviceID, &address, DispatchQueue.main, block)
+        let status = AudioObjectAddPropertyListenerBlock(deviceID, &address, queue, block)
         installed = status == noErr
         return installed
     }
@@ -480,7 +506,7 @@ private final class DeviceWatcher {
         guard installed else { return }
         installed = false
         var address = address
-        AudioObjectRemovePropertyListenerBlock(deviceID, &address, DispatchQueue.main, block)
+        AudioObjectRemovePropertyListenerBlock(deviceID, &address, queue, block)
     }
 }
 

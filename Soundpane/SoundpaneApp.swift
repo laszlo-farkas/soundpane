@@ -41,10 +41,12 @@ final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
     }
     NSApp.setActivationPolicy(.accessory)
     AppBundleIcon.installAsApplicationIcon()
+    let audioQueue = DispatchQueue(label: "soundpane.audio-control", qos: .userInitiated)
     let model = SoundpaneModel(
       store: SettingsStore(),
-      engine: CoreAudioRoutingEngine(),
-      system: CoreAudioSystem()
+      engine: CoreAudioRoutingEngine(queue: audioQueue),
+      system: CoreAudioSystem(queue: audioQueue, workspaceNotifications: NSWorkspace.shared.notificationCenter),
+      audioQueue: audioQueue
     )
     self.model = model
     AppModelHolder.install(model)
@@ -108,7 +110,9 @@ final class SoundpaneDelegate: NSObject, NSApplicationDelegate {
     return true
   }
 
-  func applicationWillTerminate(_ notification: Notification) {
-    model?.shutdown()
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    guard let model else { return .terminateNow }
+    model.shutdown { sender.reply(toApplicationShouldTerminate: true) }
+    return .terminateLater
   }
 }

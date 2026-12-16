@@ -34,13 +34,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     window === self.window
   }
 
-  func present() {
+  func present(on screen: NSScreen?) {
     guard let model = AppModelHolder.resolvedModel() else {
       logger.error("Settings presentation requested before model installation")
       return
     }
     let window = self.window ?? createWindow(model: model)
-    AppWindowPresentation.centerOnActiveScreen(window)
+    if !window.isVisible || (screen != nil && window.screen != screen) {
+      AppWindowPresentation.centerOnActiveScreen(window, preferredScreen: screen)
+    }
     AppWindowPresentation.presentKeyWindow(window)
   }
 
