@@ -84,8 +84,7 @@ struct MenuBarPanel: View {
         }
         .padding(ControlCenterMetrics.contentPadding)
         .frame(width: ControlCenterMetrics.panelWidth)
-        .nativeMenuBarPopoverSurface()
-        .background { MenuBarExtraWindowConfigurator() }
+        .nativeMenuBarPopoverSurface(opaque: true)
         .fixedSize(horizontal: true, vertical: true)
         .environment(\.controlActiveState, .active)
     }

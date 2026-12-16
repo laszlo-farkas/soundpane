@@ -106,3 +106,11 @@ open and meter changes do not restyle the AppKit window tree.
 
 Slow discovery and route operations are logged locally at 100 ms or above
 under the responsiveness category without adding names or device IDs.
+
+### Standalone mixer surface (1.0.18)
+
+The fullscreen-capable status panel no longer inherits popover material.
+Its mixer content paints the system window background in both appearances
+while keeping only the rounded exterior corners transparent. The panel
+does not run the old popover material configurator. The Add App sheet,
+panel placement, input, and audio routing are unchanged.

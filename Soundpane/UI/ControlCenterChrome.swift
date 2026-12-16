@@ -182,12 +182,13 @@ private final class PopoverBorderOverlayView: NSView {
 }
 
 extension View {
-    /// Menu-bar panel chrome: on current macOS rely on the popover window material; avoid stacking opaque layers.
+    /// A standalone mixer panel has no system popover material underneath it.
+    /// Keep its content opaque without filling the rounded window corners.
     @ViewBuilder
-    func nativeMenuBarPopoverSurface() -> some View {
+    func nativeMenuBarPopoverSurface(opaque: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: ControlCenterMetrics.panelCornerRadius, style: .continuous)
         background {
-            shape.fill(.clear)
+            shape.fill(opaque ? Color(nsColor: .windowBackgroundColor) : .clear)
                 .overlay(shape.strokeBorder(Color(nsColor: .separatorColor).opacity(0.35), lineWidth: 1))
         }
     }

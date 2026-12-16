@@ -1,5 +1,7 @@
 import XCTest
 import Combine
+import SwiftUI
+import AppKit
 import ServiceManagement
 
 @MainActor
@@ -7,6 +9,47 @@ final class SoundpaneModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         UsageLicenseGate.accept()
+    }
+
+    func testMixerSurfaceObscuresLightAndDarkWindowsInBothAppearances() throws {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers, harness.headphones]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.processList = (1...6).map {
+            harness.playing("com.example.fixture\($0)", "Fixture \($0)", id: UInt32($0), pid: Int32($0))
+        }
+        let model = harness.makeModel()
+
+        func capture(_ scheme: ColorScheme, over backdrop: Color) throws -> NSBitmapImageRep {
+            let renderer = ImageRenderer(content: MenuBarPanel(model: model)
+                .environment(\.colorScheme, scheme)
+                .padding(8)
+                .background(backdrop))
+            renderer.scale = 1
+            let image = try XCTUnwrap(renderer.cgImage)
+            XCTAssertGreaterThan(image.height, 160)
+            XCTAssertGreaterThan(image.width, 400)
+            return NSBitmapImageRep(cgImage: image)
+        }
+
+        for scheme in [ColorScheme.light, .dark] {
+            let light = try capture(scheme, over: .white)
+            let dark = try capture(scheme, over: .black)
+            XCTAssertEqual(light.pixelsHigh, dark.pixelsHigh)
+            let middle = light.pixelsHigh / 2
+            let whiteMargin = try XCTUnwrap(light.colorAt(x: 2, y: middle)?.usingColorSpace(.deviceRGB))
+            let blackMargin = try XCTUnwrap(dark.colorAt(x: 2, y: middle)?.usingColorSpace(.deviceRGB))
+            XCTAssertGreaterThan(whiteMargin.redComponent - blackMargin.redComponent, 0.9)
+            for x in [20, 200, 389] {
+                for y in stride(from: 20, to: light.pixelsHigh - 20, by: 13) {
+                    let a = try XCTUnwrap(light.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
+                    let b = try XCTUnwrap(dark.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
+                    XCTAssertEqual(a.redComponent, b.redComponent, accuracy: 0.025, "\(scheme) at \(x),\(y)")
+                    XCTAssertEqual(a.greenComponent, b.greenComponent, accuracy: 0.025)
+                    XCTAssertEqual(a.blueComponent, b.blueComponent, accuracy: 0.025)
+                }
+            }
+        }
     }
 
     func testSpotifyAt40AndZoomOnHeadphones() {
