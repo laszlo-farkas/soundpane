@@ -21,15 +21,18 @@ final class SoundpaneModelTests: XCTestCase {
         let model = harness.makeModel()
 
         func capture(_ scheme: ColorScheme, over backdrop: Color) throws -> NSBitmapImageRep {
-            let renderer = ImageRenderer(content: MenuBarPanel(model: model)
+            let host = NSHostingView(rootView: MenuBarPanel(model: model)
                 .environment(\.colorScheme, scheme)
                 .padding(8)
                 .background(backdrop))
-            renderer.scale = 1
-            let image = try XCTUnwrap(renderer.cgImage)
-            XCTAssertGreaterThan(image.height, 160)
-            XCTAssertGreaterThan(image.width, 400)
-            return NSBitmapImageRep(cgImage: image)
+            host.frame = NSRect(origin: .zero, size: host.fittingSize)
+            host.layoutSubtreeIfNeeded()
+            host.displayIfNeeded()
+            XCTAssertGreaterThan(host.bounds.height, 160)
+            XCTAssertGreaterThan(host.bounds.width, 400)
+            let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            return bitmap
         }
 
         for scheme in [ColorScheme.light, .dark] {
@@ -40,8 +43,9 @@ final class SoundpaneModelTests: XCTestCase {
             let whiteMargin = try XCTUnwrap(light.colorAt(x: 2, y: middle)?.usingColorSpace(.deviceRGB))
             let blackMargin = try XCTUnwrap(dark.colorAt(x: 2, y: middle)?.usingColorSpace(.deviceRGB))
             XCTAssertGreaterThan(whiteMargin.redComponent - blackMargin.redComponent, 0.9)
-            for x in [20, 200, 389] {
-                for y in stride(from: 20, to: light.pixelsHigh - 20, by: 13) {
+            let inset = light.pixelsHigh / 10
+            for x in [light.pixelsWide / 10, light.pixelsWide / 2, light.pixelsWide * 9 / 10] {
+                for y in stride(from: inset, to: light.pixelsHigh - inset, by: 13) {
                     let a = try XCTUnwrap(light.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
                     let b = try XCTUnwrap(dark.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
                     XCTAssertEqual(a.redComponent, b.redComponent, accuracy: 0.025, "\(scheme) at \(x),\(y)")
