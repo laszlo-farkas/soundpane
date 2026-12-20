@@ -35,7 +35,7 @@
 <hr style="width: 55%; margin: 1.25em auto; border: 0; border-top: 1px solid #8b949e; opacity: 0.35;">
 
 <p>
-  <a href="#watch-the-demo">Demo</a> · <a href="#screenshots">Screenshots</a> · <a href="#why">Why</a> · <a href="#install">Install</a> · <a href="#what-the-panel-does">Using the panel</a> · <a href="#develop">Develop</a> · <a href="#support">Support</a> · <a href="https://github.com/laszlo-farkas/soundpane/releases/latest">Releases</a>
+  <a href="#watch-the-demo">Demo</a> · <a href="#screenshots">Screenshots</a> · <a href="#why">Why</a> · <a href="#install">Install</a> · <a href="#permissions-and-privacy">Permissions &amp; privacy</a> · <a href="#what-the-panel-does">Using the panel</a> · <a href="#develop">Develop</a> · <a href="#support">Support</a> · <a href="https://github.com/laszlo-farkas/soundpane/releases/latest">Releases</a>
 </p>
 
 </div>
@@ -87,9 +87,15 @@ Requires **macOS 14.2** or later.
 
 1. Download the latest **`Soundpane-<version>-Release.zip`** from [Releases](https://github.com/laszlo-farkas/soundpane/releases/latest).
 2. Unzip, then move **Soundpane.app** into **Applications**.
-3. Open Soundpane. Allow **System Settings > Privacy & Security > System Audio Recording Only** when prompted (wording may vary by macOS version). Audio is not recorded or saved.
+3. Open Soundpane. Allow **System Settings > Privacy & Security > System Audio Recording Only** when prompted (wording may vary by macOS version).
 
 The public GitHub release is a non-sandboxed Developer ID build, signed and notarized. Bundle ID: `com.laszlo-farkas.soundpane`.
+
+## Permissions and privacy
+
+The GitHub build asks for **System Audio Recording Only** to use Apple’s [Core Audio process taps](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps). It doesn’t ask for microphone or screen recording access.
+
+Soundpane checks which apps are playing audio and which output devices are available. It processes app audio on your Mac in real time to adjust volume, route it to a different device, or show levels. Audio isn’t saved or uploaded.
 
 ## What the panel does
 
