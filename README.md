@@ -48,9 +48,9 @@ The mixer also lets you choose the Mac’s default microphone, adjust input gain
 
 ## Watch the demo
 
-[![Watch the Soundpane demo on YouTube. The Soundpane mixer shows separate volume controls for Music and Chrome.](docs/screenshots/soundpane-demo.jpg)](https://youtu.be/EazzdK0UKSg)
+[![Watch the Soundpane demo. The mixer shows Chrome and Music volume, microphone levels, and the default input.](docs/screenshots/soundpane-demo-input-controls.jpg)](https://youtu.be/5oogcT6RhPY)
 
-[Watch on YouTube](https://youtu.be/EazzdK0UKSg) · [Watch on the Soundpane site](https://laszlo-farkas.com/apps/soundpane/#demo)
+[Watch on YouTube](https://youtu.be/5oogcT6RhPY) · [Watch on the Soundpane site](https://laszlo-farkas.com/apps/soundpane/#demo)
 
 ## Screenshots
 
