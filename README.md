@@ -4,7 +4,7 @@
 
 # Soundpane
 
-**Per-app volume and output from the menu bar, without touching system volume.**
+**Per-app volume, output routing, and microphone controls from the menu bar**
 
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)
 ![CI](https://img.shields.io/github/actions/workflow/status/laszlo-farkas/soundpane/soundpane.yml?branch=main&label=CI)
@@ -44,6 +44,8 @@ Soundpane is a menu bar app for macOS 14.2 and later. It sets a volume for each 
 
 It does this with Core Audio process taps. There is no kernel extension, no virtual audio device, and no extra driver. For an app you have adjusted, Soundpane taps that app's output, silences the original while the tap is playing, applies your volume, and plays the result on the device you picked. At 100%, unmuted, on the system output, the app is left alone.
 
+The mixer also lets you choose the Mac’s default microphone, adjust input gain where the device supports it, and see live input levels while the Input section is open.
+
 ## Watch the demo
 
 [![Watch the Soundpane demo on YouTube. The Soundpane mixer shows separate volume controls for Music and Chrome.](docs/screenshots/soundpane-demo.jpg)](https://youtu.be/EazzdK0UKSg)
@@ -59,6 +61,8 @@ A closer look at Soundpane. Select any image to view it at full size.
     <td width="50%" valign="top" align="center">
       <a href="docs/screenshots/audio-panel-cropped.png"><img src="docs/screenshots/audio-panel-cropped.png" width="300" alt="Soundpane menu bar panel with output volume controls, per-app volume sliders, and output selectors" /></a>
       <p align="left"><strong>Audio at your fingertips</strong><br>Adjust output levels and each pinned app’s volume, mute, and audio destination from the menu bar.</p>
+      <a href="docs/screenshots/input-mixer.png"><img src="docs/screenshots/input-mixer.png" width="300" alt="Soundpane input mixer with default selector, microphone gain sliders and simultaneous live level meters" /></a>
+      <p align="left"><strong>Microphone controls</strong><br>Choose a default input, adjust supported hardware gain, and see live levels. Example device names and levels shown.</p>
     </td>
     <td width="50%" valign="top">
       <a href="docs/screenshots/pinned-apps-cropped.png"><img src="docs/screenshots/pinned-apps-cropped.png" width="100%" alt="Pinned Apps settings showing Zoom and Podcasts with add, reorder, and remove controls" /></a>
@@ -93,25 +97,26 @@ The public GitHub release is a non-sandboxed Developer ID build, signed and nota
 
 ## Permissions and privacy
 
-The GitHub build asks for **System Audio Recording Only** to use Apple’s [Core Audio process taps](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps). It doesn’t ask for microphone or screen recording access.
+The GitHub build asks for **System Audio Recording Only** to use Apple’s [Core Audio process taps](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps). The Input meter asks for separate **Microphone** permission when you first open the Input section; macOS remembers your choice. Selecting the default input and adjusting supported gain do not require microphone capture. Soundpane does not request screen recording access.
 
-Soundpane checks which apps are playing audio and which output devices are available. It processes app audio on your Mac in real time to adjust volume, route it to a different device, or show levels. Audio isn’t saved or uploaded.
+Soundpane checks which apps are playing audio or using an input and which devices are available. It processes app audio on your Mac to adjust playback volume, route it, or show levels. Input metering stops when the section or mixer closes. Neither microphone nor app audio is saved or uploaded.
 
 ## What the panel does
 
 Soundpane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings...** and **Quit Soundpane**.
 
-The panel opens under the menu bar icon. At the top there is a **system output** row (volume, mute, default device picker), then **Apps** for pinned entries.
+The mixer lists **Output**, **Input**, and your pinned **Apps**. Collapse Output or Input individually, or hide either section in **Settings → General → Menu bar mixer**.
 
 - **⚙ Settings** opens a normal macOS settings window (version info, **Open at login**, **Pinned Apps**, and **Support** tips). Pin, remove, scroll, and **drag** by the row handle to reorder; order is saved and used in the menu bar list.
-- **+** adds apps from an installed-app picker. Only pinned apps appear in the panel. The list is saved across launches.
+- **Input** lists connected microphones. Choose **Set Default**, adjust gain where supported, and see levels for compatible inputs automatically. Apps with their own microphone setting may ignore the system default; Soundpane does not route microphones per app. A mic icon shows reported input activity, not a per-app input level.
+- **+** adds apps from an installed-app picker, including Apple’s **Phone** app if present. Only pinned apps appear in the panel. The list is saved across launches.
 - When a pinned app plays, its row updates live. Other apps never appear on their own.
-- Each row has a volume slider (0-100%), a mute button, and an output picker on the right. **System Output** follows the current default device.
+- Each row has a volume slider (up to 200% after accepting the hearing-safety terms), a mute button, and an output picker on the right. **System Output** follows the current default device.
 - **↺** (**Reset All to System Volume**) clears every saved volume, mute, and output choice.
 - Settings are stored in UserDefaults by the parent app's bundle ID. Chrome helpers and Safari's WebKit processes are saved as Chrome and Safari. A tool with no bundle ID is stored as `exec:` plus its executable name.
 - The saved volume, mute, and device are applied again when that app plays. If the device is unplugged, Soundpane uses the system output and moves back when the device returns.
 
-On macOS 26 and later the panel uses the system **glass** surface; on earlier releases it uses vibrancy matched to menu bar popovers.
+The mixer keeps an opaque system-colored background in light and dark mode so windows behind it do not obscure controls.
 
 ## Develop
 
@@ -148,7 +153,7 @@ Logs from the audio engine use the subsystem `com.laszlo-farkas.soundpane` in Co
 
 This was not run on a Mac with audio hardware. CI compiles the app and runs the unit tests only.
 
-Run the **Soundpane** scheme on macOS 14.2 or later, signed as you ship it. Confirm the menu-bar speaker, no Dock icon, and no microphone prompt. Use two sources (Music or Spotify, and a Zoom or Teams call) plus a Chrome or Safari video. Repeat the routing cases on built-in speakers and on a duplex headset (AirPods or a USB headset with a mic).
+Run the **Soundpane** scheme on macOS 14.2 or later, signed as you ship it. Confirm the menu-bar speaker, no Dock icon, and no microphone prompt until Input is opened for metering. Use two sources (Music or Spotify, and a Zoom or Teams call) plus a Chrome or Safari video. Repeat the routing cases on built-in speakers and on a duplex headset (AirPods or a USB headset with a mic).
 
 1. At 100%, unmuted, system output: one source only, no second copy, and the other source is unchanged. System volume is never moved.
 2. Music at 40% on speakers, call at 100% on the headset. Each is only on its own device. Drag the slider; it should ramp, not click, and the menu should stay responsive.

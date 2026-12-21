@@ -32,6 +32,8 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2025–2026 Laszlo Farkas. Source code: BSD-3-Clause (see repository LICENSE).</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Soundpane shows live levels for microphones only while the Input section is open. It does not record, save or upload microphone audio.</string>
 	<key>NSPrincipalClass</key>
 	<string>SoundpaneApplication</string>
 </dict>

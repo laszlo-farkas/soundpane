@@ -24,6 +24,7 @@ enum InstalledAudioAppCatalog {
         "com.apple.TV",
         "com.apple.VoiceMemos",
         "com.apple.podcasts",
+        "com.apple.mobilephone",
         "com.brave.Browser",
         "com.google.Chrome",
         "com.hnc.Discord",

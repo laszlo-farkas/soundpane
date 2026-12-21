@@ -141,6 +141,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         // The panel participates in the foreground Space without activating
         // Soundpane or asking macOS to bring another desktop to the front.
         panel.orderFrontRegardless()
+        let settings = UserDefaults.standard
+        let shown = settings.object(forKey: MixerSectionPreference.showInput) as? Bool ?? true
+        let collapsed = settings.object(forKey: MixerSectionPreference.collapseInput) as? Bool ?? true
+        model.setMixerVisible(panel.isVisible, inputSectionVisible: shown && !collapsed)
         startMeters()
         installOutsideClickMonitors()
         logger.info("Opened menu bar panel; shown=\(self.panel.isVisible, privacy: .public)")
@@ -206,6 +210,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         }
         panel.orderOut(nil)
         stopMeters()
+        model.setMixerVisible(false)
         anchorButton = nil
         removeOutsideClickMonitors()
     }
@@ -214,7 +219,12 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         stopMeters()
         let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.panel.isVisible else { return }
+                guard let self else { return }
+                guard self.panel.isVisible else {
+                    self.model.setMixerVisible(false)
+                    self.stopMeters()
+                    return
+                }
                 self.model.refreshMeterLevels()
             }
         }
@@ -299,6 +309,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         stopMeters()
+        model.setMixerVisible(false)
         anchorButton = nil
         removeOutsideClickMonitors()
     }

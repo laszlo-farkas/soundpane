@@ -245,8 +245,17 @@ enum CoreAudioProperty {
     }
 
     static func setDefaultOutputDevice(_ deviceID: AudioObjectID) -> Bool {
+        setDefaultDevice(deviceID, selector: kAudioHardwarePropertyDefaultOutputDevice)
+    }
+
+    static func setDefaultInputDevice(_ deviceID: AudioObjectID) -> Bool {
+        setDefaultDevice(deviceID, selector: kAudioHardwarePropertyDefaultInputDevice)
+    }
+
+    private static func setDefaultDevice(_ deviceID: AudioObjectID,
+                                         selector: AudioObjectPropertySelector) -> Bool {
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mSelector: selector,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )

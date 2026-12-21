@@ -66,7 +66,7 @@ final class CoreAudioSystem: SystemAudioProviding {
     private var wakeWork: [DispatchWorkItem] = []
     private var deviceFollowUpWork: [DispatchWorkItem] = []
     private var systemListeners: [Listener] = []
-    private var processListeners: [AudioObjectID: Listener] = [:]
+    private var processListeners: [AudioObjectID: [AudioObjectPropertySelector: Listener]] = [:]
     private var headphoneListeners: [AudioObjectID: Listener] = [:]
     private var volumeListeners: [AudioObjectID: [Listener]] = [:]
 
@@ -122,9 +122,53 @@ final class CoreAudioSystem: SystemAudioProviding {
                 displayName: displayName,
                 executableName: executable,
                 isProducingAudio: CoreAudioProperty.flag(objectID, kAudioProcessPropertyIsRunningOutput),
-                responsibleBundleID: responsibleBundle
+                responsibleBundleID: responsibleBundle,
+                isUsingAudioInput: CoreAudioProperty.flag(objectID, kAudioProcessPropertyIsRunningInput)
             )
         }
+    }
+
+    func inputDevices() -> [InputDeviceSnapshot] {
+        let current = CoreAudioProperty.objectID(CoreAudioProperty.system,
+                                                 kAudioHardwarePropertyDefaultInputDevice)
+        return CoreAudioProperty.objectList(objectID: CoreAudioProperty.system,
+                                            selector: kAudioHardwarePropertyDevices)
+            .compactMap { deviceID -> InputDeviceSnapshot? in
+                guard let uid = uid(for: deviceID), !uid.isEmpty,
+                      CoreAudioProperty.flag(deviceID, kAudioDevicePropertyDeviceIsAlive),
+                      !CoreAudioProperty.inputStreams(deviceID).isEmpty
+                else { return nil }
+                let name = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? uid
+                let control = InputVolumeControl.read(deviceID: deviceID)
+                return InputDeviceSnapshot(uid: uid, name: name, isDefault: deviceID == current,
+                                           volume: control.volume, canControlVolume: control.writable,
+                                           canSetDefault: isSelectableInput(deviceID))
+            }
+            .sorted { lhs, rhs in
+                if lhs.isDefault != rhs.isDefault { return lhs.isDefault }
+                let cmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+                return cmp == .orderedSame ? lhs.uid < rhs.uid : cmp == .orderedAscending
+            }
+    }
+
+    func setDefaultInputDevice(uid: String) -> Bool {
+        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid), self.uid(for: deviceID) == uid,
+              isSelectableInput(deviceID) else { return false }
+        return CoreAudioProperty.setDefaultInputDevice(deviceID)
+    }
+
+    func setInputDeviceVolume(uid: String, volume: Double) -> Bool {
+        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid), self.uid(for: deviceID) == uid,
+              CoreAudioProperty.flag(deviceID, kAudioDevicePropertyDeviceIsAlive),
+              !CoreAudioProperty.inputStreams(deviceID).isEmpty else { return false }
+        return InputVolumeControl.set(deviceID: deviceID, volume: volume)
+    }
+
+    private func isSelectableInput(_ deviceID: AudioObjectID) -> Bool {
+        CoreAudioProperty.flag(deviceID, kAudioDevicePropertyDeviceIsAlive)
+            && !CoreAudioProperty.inputStreams(deviceID).isEmpty
+            && CoreAudioProperty.uint32(deviceID, kAudioDevicePropertyDeviceCanBeDefaultDevice,
+                                        scope: kAudioObjectPropertyScopeInput) == 1
     }
 
     func outputDeviceIsAvailable(uid: String) -> Bool {
@@ -328,6 +372,7 @@ final class CoreAudioSystem: SystemAudioProviding {
         let selectors: [AudioObjectPropertySelector] = [
             kAudioHardwarePropertyDevices,
             kAudioHardwarePropertyDefaultOutputDevice,
+            kAudioHardwarePropertyDefaultInputDevice,
             kAudioHardwarePropertyProcessObjectList,
         ]
         for selector in selectors {
@@ -355,11 +400,14 @@ final class CoreAudioSystem: SystemAudioProviding {
         ))
         let stale = processListeners.keys.filter { !current.contains($0) }
         for objectID in stale {
-            processListeners.removeValue(forKey: objectID)?.remove()
+            processListeners.removeValue(forKey: objectID)?.values.forEach { $0.remove() }
         }
-        for objectID in current where processListeners[objectID] == nil {
-            addListener(objectID: objectID, selector: kAudioProcessPropertyIsRunningOutput, storeOnSystem: false) { [weak self] in
-                self?.emit()
+        let selectors = [kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyIsRunningInput]
+        for objectID in current {
+            for selector in selectors where processListeners[objectID]?[selector] == nil {
+                addListener(objectID: objectID, selector: selector, storeOnSystem: false) { [weak self] in
+                    self?.emit()
+                }
             }
         }
     }
@@ -391,14 +439,14 @@ final class CoreAudioSystem: SystemAudioProviding {
         if storeOnSystem {
             systemListeners.append(listener)
         } else {
-            processListeners[objectID] = listener
+            processListeners[objectID, default: [:]][selector] = listener
         }
     }
 
     private func removeListeners() {
         systemListeners.forEach { $0.remove() }
         systemListeners.removeAll()
-        processListeners.values.forEach { $0.remove() }
+        processListeners.values.forEach { $0.values.forEach { $0.remove() } }
         processListeners.removeAll()
         headphoneListeners.values.forEach { $0.remove() }
         headphoneListeners.removeAll()

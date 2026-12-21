@@ -6,6 +6,13 @@ extension Notification.Name {
   static let soundpaneCloseMenuPopover = Notification.Name("SoundpaneCloseMenuPopover")
 }
 
+enum MixerSectionPreference {
+    static let showOutput = "mixer.showOutput"
+    static let showInput = "mixer.showInput"
+    static let collapseOutput = "mixer.collapseOutput"
+    static let collapseInput = "mixer.collapseInput"
+}
+
 enum SoundpanePreferences {
   private static let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "windows")
 

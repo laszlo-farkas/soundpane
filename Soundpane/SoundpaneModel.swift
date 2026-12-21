@@ -1,3 +1,4 @@
+import AVFoundation
 import Combine
 import Foundation
 import os
@@ -14,6 +15,19 @@ final class SoundpaneModel: ObservableObject {
         outputDeviceName: nil,
         canControlVolume: false
     )
+    @Published private(set) var inputDevices: [InputDeviceSnapshot] = []
+    @Published private(set) var inputSelectionMessage: String?
+    @Published private(set) var inputActivity: [InputActivity] = []
+    @Published private(set) var inputMeterLevels: [String: Double] = [:]
+    @Published private(set) var inputMeterMessage: String?
+    private let inputMeters = InputMeterBank()
+    private var mixerVisible = false
+    private var inputSectionVisible = false
+    private var inputMeterEpoch: UUID?
+    private var inputMeterReadPending = false
+    private var microphoneRequestPending = false
+    private var microphoneRequestedThisLaunch = false
+
     @Published private(set) var outputDeviceControls: [OutputDeviceControlState] = []
     @Published private(set) var statusMessage: String?
     @Published private(set) var hasCustomSettings = false
@@ -56,12 +70,14 @@ final class SoundpaneModel: ObservableObject {
         var processes: [ProcessSnapshot]
         var devices: [OutputDeviceSnapshot]
         var systemOutput: SystemOutputState
+        var inputDevices: [InputDeviceSnapshot]
         var outputControls: [OutputDeviceControlState]
         var additionallyAvailableOutputs: Set<String>
     }
 
     private typealias HardwareChange = (SystemAudioProviding) -> Bool
-    private var pendingHardwareChanges: [(String?, HardwareChange)] = []
+    private typealias HardwareCompletion = (Bool) -> Void
+    private var pendingHardwareChanges: [(String?, HardwareChange, HardwareCompletion?)] = []
     private var hardwareChangeRunning = false
 
     init(
@@ -115,6 +131,78 @@ final class SoundpaneModel: ObservableObject {
         }
     }
 
+    func setMixerVisible(_ visible: Bool, inputSectionVisible: Bool? = nil) {
+        mixerVisible = visible
+        if let inputSectionVisible { self.inputSectionVisible = inputSectionVisible }
+        reconcileInputMeters()
+    }
+
+    func setInputSectionVisible(_ visible: Bool) {
+        inputSectionVisible = visible
+        reconcileInputMeters()
+    }
+
+    private func reconcileInputMeters() {
+        guard mixerVisible, inputSectionVisible, !sleeping, !isShutdown, !inputDevices.isEmpty else {
+            stopInputMeters()
+            if inputMeterMessage != nil { inputMeterMessage = nil }
+            return
+        }
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            if inputMeterMessage != nil { inputMeterMessage = nil }
+            if inputMeterEpoch == nil { inputMeterEpoch = UUID() }
+            let uids = Set(inputDevices.map(\.uid))
+            if !Set(inputMeterLevels.keys).isSubset(of: uids) {
+                inputMeterLevels = inputMeterLevels.filter { uids.contains($0.key) }
+            }
+            inputMeters.setVisible(epoch: inputMeterEpoch, uids: uids)
+        case .notDetermined:
+            stopInputMeters()
+            guard !microphoneRequestedThisLaunch, !microphoneRequestPending else { return }
+            microphoneRequestPending = true
+            microphoneRequestedThisLaunch = true
+            Task { [weak self] in
+                _ = await AVCaptureDevice.requestAccess(for: .audio)
+                guard let self else { return }
+                self.microphoneRequestPending = false
+                self.reconcileInputMeters()
+            }
+        default:
+            stopInputMeters()
+            let message = "Turn on Soundpane under Privacy & Security → Microphone to see live levels."
+            if inputMeterMessage != message { inputMeterMessage = message }
+        }
+    }
+
+    private func stopInputMeters() {
+        guard inputMeterEpoch != nil else { return }
+        inputMeterEpoch = nil
+        inputMeterLevels = [:]
+        inputMeters.setVisible(epoch: nil, uids: [])
+    }
+
+    private func refreshInputMeters() {
+        guard let epoch = inputMeterEpoch, !inputMeterReadPending else { return }
+        guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
+            reconcileInputMeters()
+            return
+        }
+        inputMeterReadPending = true
+        let bank = inputMeters
+        bank.queue.async { [weak self] in
+            let values = bank.read(epoch: epoch)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.inputMeterReadPending = false
+                guard self.inputMeterEpoch == epoch else { return }
+                let allowed = Set(self.inputDevices.map(\.uid))
+                let visible = values.filter { allowed.contains($0.key) }
+                if self.inputMeterLevels != visible { self.inputMeterLevels = visible }
+            }
+        }
+    }
+
     func setVolume(bundleID: String, volume: Double) {
         guard UsageLicenseGate.isAccepted || volume <= 1.0 else { return }
         session.setVolume(bundleID: bundleID, volume: volume)
@@ -154,6 +242,21 @@ final class SoundpaneModel: ObservableObject {
         enqueueHardwareChange { $0.setDefaultOutputDevice(uid: uid) }
     }
 
+    func setSystemInputDevice(uid: String) {
+        guard inputDevices.contains(where: { $0.uid == uid && !$0.isDefault && $0.canSetDefault }) else { return }
+        enqueueHardwareChange(completion: { [weak self] changed in
+            self?.inputSelectionMessage = changed ? nil : "Could not switch the system microphone."
+        }) { $0.setDefaultInputDevice(uid: uid) }
+    }
+
+    func setListedInputVolume(uid: String, volume: Double) {
+        guard volume.isFinite, inputDevices.contains(where: { $0.uid == uid && $0.canControlVolume }) else { return }
+        let clamped = min(1, max(0, volume))
+        enqueueHardwareChange(slider: "input:" + uid, completion: { [weak self] changed in
+            self?.inputSelectionMessage = changed ? nil : "Could not set this input's volume."
+        }) { $0.setInputDeviceVolume(uid: uid, volume: clamped) }
+    }
+
     func setOutputDeviceVolume(uid: String, volume: Double) {
         enqueueHardwareChange(slider: "device:" + uid) { $0.setOutputDeviceVolume(uid: uid, volume: volume) }
     }
@@ -182,14 +285,16 @@ final class SoundpaneModel: ObservableObject {
         enqueueHardwareChange { $0.setHeadphoneListeningMode(mode, deviceUID: deviceUID) }
     }
 
-    private func enqueueHardwareChange(slider: String? = nil, _ action: @escaping HardwareChange) {
+    private func enqueueHardwareChange(slider: String? = nil,
+                                       completion: HardwareCompletion? = nil,
+                                       _ action: @escaping HardwareChange) {
         guard !isShutdown, !sleeping else { return }
         // Keep only the latest adjacent value during a drag. A device switch
         // or mute is an ordering boundary and cannot be skipped.
         if let slider, let last = pendingHardwareChanges.last, last.0 == slider {
-            pendingHardwareChanges[pendingHardwareChanges.count - 1] = (slider, action)
+            pendingHardwareChanges[pendingHardwareChanges.count - 1] = (slider, action, completion)
         } else {
-            pendingHardwareChanges.append((slider, action))
+            pendingHardwareChanges.append((slider, action, completion))
         }
         drainHardwareChanges()
     }
@@ -197,13 +302,16 @@ final class SoundpaneModel: ObservableObject {
     private func drainHardwareChanges() {
         guard !isShutdown, !sleeping, !hardwareChangeRunning,
               !pendingHardwareChanges.isEmpty else { return }
-        let (_, change) = pendingHardwareChanges.removeFirst()
+        let (_, change, completion) = pendingHardwareChanges.removeFirst()
         let generation = audioGeneration
         hardwareChangeRunning = true
         runAudio({ [system] in change(system) }) { [weak self] changed in
             guard let self else { return }
             self.hardwareChangeRunning = false
-            if generation == self.audioGeneration, changed { self.refresh() }
+            if generation == self.audioGeneration {
+                completion?(changed)
+                if changed || completion != nil { self.refresh() }
+            }
             self.drainHardwareChanges()
         }
     }
@@ -282,7 +390,8 @@ final class SoundpaneModel: ObservableObject {
             let controls = system.outputDeviceControls(for: devices, defaultOutputUID: output.outputDeviceUID)
             Self.logSlowOperation("audio discovery", since: start)
             return AudioSnapshot(processes: processes, devices: devices, systemOutput: output,
-                                 outputControls: controls, additionallyAvailableOutputs: additional)
+                                 inputDevices: system.inputDevices(), outputControls: controls,
+                                 additionallyAvailableOutputs: additional)
         }) { [weak self] result in
             guard let self else { return }
             self.refreshRunning = false
@@ -293,6 +402,10 @@ final class SoundpaneModel: ObservableObject {
                 self.session.ingest(result.processes, now: self.now())
                 if self.devices != result.devices { self.devices = result.devices }
                 if self.systemOutput != result.systemOutput { self.systemOutput = result.systemOutput }
+                if self.inputDevices != result.inputDevices { self.inputDevices = result.inputDevices }
+                self.reconcileInputMeters()
+                let activity = ProcessIdentity.inputActivity(result.processes)
+                if self.inputActivity != activity { self.inputActivity = activity }
                 if self.outputDeviceControls != result.outputControls { self.outputDeviceControls = result.outputControls }
                 self.publish()
             }
@@ -301,7 +414,9 @@ final class SoundpaneModel: ObservableObject {
     }
 
     func refreshMeterLevels() {
-        guard !isShutdown, !sleeping, !meterReadRunning else { return }
+        guard !isShutdown, !sleeping else { return }
+        refreshInputMeters()
+        guard !meterReadRunning else { return }
         meterReadRunning = true
         let generation = audioGeneration
         runAudio({ [engine] in
@@ -318,6 +433,8 @@ final class SoundpaneModel: ObservableObject {
     func handleSleep() {
         guard !isShutdown, !sleeping else { return }
         sleeping = true
+        stopInputMeters()
+        inputActivity = []
         audioGeneration &+= 1
         snapshot = nil
         refreshPending = false
@@ -339,6 +456,7 @@ final class SoundpaneModel: ObservableObject {
     func shutdown(completion: @escaping @MainActor () -> Void = {}) {
         guard !isShutdown else { return }
         isShutdown = true
+        stopInputMeters()
         audioGeneration &+= 1
         pendingHardwareChanges.removeAll()
         lastApplied = []

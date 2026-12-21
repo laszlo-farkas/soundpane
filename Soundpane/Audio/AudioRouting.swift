@@ -21,7 +21,20 @@ struct SystemOutputState: Equatable, Sendable {
     var isBluetoothOutput: Bool = false
 }
 
+struct InputDeviceSnapshot: Equatable, Identifiable, Sendable {
+    let uid: String
+    let name: String
+    let isDefault: Bool
+    var volume: Double? = nil
+    var canControlVolume: Bool = false
+    var canSetDefault: Bool = true
+    var id: String { uid }
+}
+
 protocol SystemAudioProviding: AnyObject {
+    func inputDevices() -> [InputDeviceSnapshot]
+    func setDefaultInputDevice(uid: String) -> Bool
+    func setInputDeviceVolume(uid: String, volume: Double) -> Bool
     func start(onChange: @escaping () -> Void)
     func stop()
     func processes() -> [ProcessSnapshot]
@@ -37,4 +50,10 @@ protocol SystemAudioProviding: AnyObject {
     func setOutputDeviceMuted(uid: String, isMuted: Bool) -> Bool
     func setHeadphoneListeningMode(_ mode: HeadphoneListeningMode, deviceUID: String) -> Bool
     func observeSleep(willSleep: @escaping () -> Void, didWake: @escaping () -> Void)
+}
+
+
+extension SystemAudioProviding {
+    // Observers and fixtures need not implement a writable hardware gain.
+    func setInputDeviceVolume(uid: String, volume: Double) -> Bool { false }
 }

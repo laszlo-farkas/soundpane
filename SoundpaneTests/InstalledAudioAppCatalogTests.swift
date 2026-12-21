@@ -26,4 +26,12 @@ final class InstalledAudioAppCatalogTests: XCTestCase {
             systemVolume: false
         ))
     }
+    func testAcceptsExactApplePhoneBundleWithoutMediaMetadata() {
+        XCTAssertTrue(InstalledAudioAppCatalog.isAudioCandidate(
+            bundleID: "com.apple.mobilephone", plist: [:], systemVolume: true
+        ))
+        XCTAssertFalse(InstalledAudioAppCatalog.isAudioCandidate(
+            bundleID: "com.apple.mobilephone.helper", plist: [:], systemVolume: true
+        ))
+    }
 }

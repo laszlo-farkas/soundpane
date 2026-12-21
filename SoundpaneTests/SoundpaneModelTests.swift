@@ -1,7 +1,6 @@
+import SwiftUI
 import XCTest
 import Combine
-import SwiftUI
-import AppKit
 import ServiceManagement
 
 @MainActor
@@ -54,6 +53,69 @@ final class SoundpaneModelTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testSystemMicrophoneSelectionDoesNotChangeAppOutput() {
+        let harness = Harness()
+        harness.system.deviceList = [harness.speakers, harness.headphones]
+        harness.system.defaultUID = harness.speakers.uid
+        harness.system.microphones = [.init(uid: "built-in", name: "Built-in", isDefault: true),
+                                      .init(uid: "usb", name: "USB microphone", isDefault: false)]
+        let model = harness.makeModel()
+        XCTAssertEqual(model.inputDevices.first(where: \.isDefault)?.uid, "built-in")
+        model.setSystemInputDevice(uid: "built-in")
+        model.setSystemInputDevice(uid: "missing")
+        XCTAssertTrue(harness.system.inputRequests.isEmpty)
+        model.setSystemInputDevice(uid: "usb")
+        XCTAssertEqual(harness.system.inputRequests, ["usb"])
+        XCTAssertEqual(model.inputDevices.first(where: \.isDefault)?.uid, "usb")
+        XCTAssertEqual(model.systemOutput.outputDeviceUID, harness.speakers.uid)
+        XCTAssertNil(model.inputSelectionMessage)
+    }
+
+    func testFailedMicrophoneChangeKeepsCurrentChoiceAndExplainsFailure() {
+        let harness = Harness()
+        harness.system.microphones = [.init(uid: "built-in", name: "Built-in", isDefault: true),
+                                      .init(uid: "usb", name: "USB", isDefault: false)]
+        let model = harness.makeModel()
+        harness.system.failInputSelection = true
+        model.setSystemInputDevice(uid: "usb")
+        XCTAssertEqual(model.inputDevices.first(where: \.isDefault)?.uid, "built-in")
+        XCTAssertNotNil(model.inputSelectionMessage)
+        harness.system.failInputSelection = false
+        model.setSystemInputDevice(uid: "usb")
+        XCTAssertNil(model.inputSelectionMessage)
+    }
+
+    func testInputGainUsesExactUIDAndRefusesReadOnlyOrInvalidRequests() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers]
+        h.system.defaultUID = h.speakers.uid
+        h.system.microphones = [
+            .init(uid: "mic1", name: "USB microphone", isDefault: true, volume: 0.5, canControlVolume: true),
+            .init(uid: "mic2", name: "USB microphone", isDefault: false, volume: 0.8, canControlVolume: true),
+            .init(uid: "fixed", name: "Fixed input", isDefault: false, canSetDefault: false)
+        ]
+        let model = h.makeModel()
+        model.setListedInputVolume(uid: "missing", volume: 0.5)
+        model.setListedInputVolume(uid: "fixed", volume: 0.5)
+        model.setListedInputVolume(uid: "mic1", volume: .nan)
+        model.setSystemInputDevice(uid: "fixed")
+        XCTAssertTrue(h.system.inputGainRequests.isEmpty)
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+
+        model.setListedInputVolume(uid: "mic2", volume: 1.8)
+        XCTAssertEqual(h.system.inputGainRequests.map(\.0), ["mic2"])
+        XCTAssertEqual(h.system.inputGainRequests.map(\.1), [1])
+        XCTAssertEqual(model.inputDevices.first { $0.uid == "mic1" }?.volume, 0.5)
+        XCTAssertEqual(model.inputDevices.first { $0.uid == "mic2" }?.volume, 1)
+        XCTAssertEqual(model.inputDevices.first(where: \.isDefault)?.uid, "mic1")
+        XCTAssertEqual(model.systemOutput.outputDeviceUID, h.speakers.uid)
+
+        h.system.rejectInputGain = true
+        model.setListedInputVolume(uid: "mic2", volume: 0.25)
+        XCTAssertEqual(model.inputDevices.first { $0.uid == "mic2" }?.volume, 1)
+        XCTAssertEqual(model.inputSelectionMessage, "Could not set this input's volume.")
     }
 
     func testSpotifyAt40AndZoomOnHeadphones() {
@@ -460,6 +522,33 @@ private final class FakeSystem: SystemAudioProviding {
     func processes() -> [ProcessSnapshot] { readProcesses?() ?? processList }
 
     func outputDevices() -> [OutputDeviceSnapshot] { deviceList }
+
+    var microphones: [InputDeviceSnapshot] = []
+    var inputRequests: [String] = []
+    var failInputSelection = false
+    var rejectInputGain = false
+    var inputGainRequests: [(String, Double)] = []
+
+    func inputDevices() -> [InputDeviceSnapshot] { microphones }
+
+    func setDefaultInputDevice(uid: String) -> Bool {
+        inputRequests.append(uid)
+        guard !failInputSelection, microphones.contains(where: { $0.uid == uid }) else { return false }
+        microphones = microphones.map {
+            .init(uid: $0.uid, name: $0.name, isDefault: $0.uid == uid, volume: $0.volume,
+                  canControlVolume: $0.canControlVolume, canSetDefault: $0.canSetDefault)
+        }
+        return true
+    }
+
+    func setInputDeviceVolume(uid: String, volume: Double) -> Bool {
+        inputGainRequests.append((uid, volume))
+        guard !rejectInputGain,
+              let index = microphones.firstIndex(where: { $0.uid == uid && $0.canControlVolume }) else { return false }
+        microphones[index].volume = volume
+        return true
+    }
+
 
     func outputDeviceIsAvailable(uid: String) -> Bool {
         deviceList.contains(where: { $0.uid == uid })

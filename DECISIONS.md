@@ -2,13 +2,20 @@
 
 ### The default build is not sandboxed
 
-The **Soundpane** scheme signs with an empty entitlements file. Process taps are the whole product, and a sandboxed build that cannot create a tap would fail that with no recovery except a rebuild. Published reports disagree: EqualizerForMac's sandboxed probe saw render callbacks with the App Sandbox and `com.apple.security.device.audio-input` (https://github.com/IsaiahDupree/EqualizerForMac/commit/cc9bb0424a9d26c80054e55ff576077d8c6c8fee), while CoreAudioTapKit and Cachalot say taps are unavailable in the sandbox (https://github.com/CJStanfield/CoreAudioTapKit, https://cachalot.app/en/blog/record-system-audio-macos). Apple's own sample only requires `NSAudioCaptureUsageDescription` and macOS 14.2 (https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps). This environment cannot hear audio, so the default follows the path that does not depend on the disputed sandbox behavior.
+The **Soundpane** scheme is signed without the App Sandbox entitlement. Process taps are the whole product, and a sandboxed build that cannot create a tap would fail that with no recovery except a rebuild. Published reports disagree: EqualizerForMac's sandboxed probe saw render callbacks with the App Sandbox and `com.apple.security.device.audio-input` (https://github.com/IsaiahDupree/EqualizerForMac/commit/cc9bb0424a9d26c80054e55ff576077d8c6c8fee), while CoreAudioTapKit and Cachalot say taps are unavailable in the sandbox (https://github.com/CJStanfield/CoreAudioTapKit, https://cachalot.app/en/blog/record-system-audio-macos). Apple's own sample only requires `NSAudioCaptureUsageDescription` and macOS 14.2 (https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps). This environment cannot hear audio, so the default follows the path that does not depend on the disputed sandbox behavior.
 
 The **Soundpane Sandboxed** scheme still builds. It uses `Soundpane/Soundpane-Sandboxed.entitlements` (`app-sandbox` plus `device.audio-input`, the pair from the probe that succeeded). That is the Mac App Store-shaped build. It was not submitted, and App Review of system-audio capture is a separate risk from whether the API runs.
 
-### The default build does not request the microphone
+### Input metering is scoped to the visible mixer
 
-`com.apple.security.device.audio-input` is only on the sandboxed scheme. The default app does not need it: system-audio capture is the separate `NSAudioCaptureUsageDescription` prompt, not microphone access. Darko Tasevski ran a sandboxed tap with that usage string and no extra entitlement (https://darkotasevski.dev/writing/capturing-macos-system-audio-with-a-core-audio-process-tap/). Keeping the key off the default build avoids a microphone prompt for a feature that does not use the microphone. The sandboxed scheme keeps the key because the only probe that demonstrated a sandboxed tap included it.
+Core Audio process taps for playback use the separate System Audio Recording
+permission. Selecting the default input and showing which processes use input
+do not need a microphone stream. Opening the Input
+section asks for Microphone permission only while macOS reports that no
+decision has been made. Once authorized, Soundpane observes per-device
+AVFoundation channel power only while the section is visible. Raw buffers
+are dropped without saving or forwarding them. The signed entitlement allows
+the hardened runtime to request permission, not to skip it.
 
 ### Per-app boost requires a one-time hearing-safety acceptance
 
@@ -109,8 +116,4 @@ under the responsiveness category without adding names or device IDs.
 
 ### Standalone mixer surface (1.0.18)
 
-The fullscreen-capable status panel no longer inherits popover material.
-Its mixer content paints the system window background in both appearances
-while keeping only the rounded exterior corners transparent. The panel
-does not run the old popover material configurator. The Add App sheet,
-panel placement, input, and audio routing are unchanged.
+The fullscreen-capable status panel paints the system window background in both appearances while keeping only its rounded exterior transparent. It does not depend on the old popover material configurator.

@@ -13,6 +13,7 @@ struct ProcessSnapshot: Equatable, Sendable {
     var displayName: String
     var executableName: String
     var isProducingAudio: Bool
+    var isUsingAudioInput: Bool = false
     /// Bundle ID of the app responsible for this process, when it is a helper or a WebKit child.
     var responsibleBundleID: String?
 
@@ -23,7 +24,8 @@ struct ProcessSnapshot: Equatable, Sendable {
         displayName: String,
         executableName: String,
         isProducingAudio: Bool,
-        responsibleBundleID: String? = nil
+        responsibleBundleID: String? = nil,
+        isUsingAudioInput: Bool = false
     ) {
         self.processObjectID = processObjectID
         self.pid = pid
@@ -31,6 +33,7 @@ struct ProcessSnapshot: Equatable, Sendable {
         self.displayName = displayName
         self.executableName = executableName
         self.isProducingAudio = isProducingAudio
+        self.isUsingAudioInput = isUsingAudioInput
         self.responsibleBundleID = responsibleBundleID
     }
 }
@@ -135,4 +138,9 @@ struct AppRowState: Equatable, Identifiable, Sendable {
     var outputPickerSelection: String
     var fallbackNote: String?
     var id: String { bundleID }
+}
+
+struct InputActivity: Equatable, Identifiable {
+    let id: String
+    let name: String
 }

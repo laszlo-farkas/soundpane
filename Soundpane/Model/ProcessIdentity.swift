@@ -34,6 +34,25 @@ enum ProcessIdentity {
         return true
     }
 
+    static func inputActivity(_ processes: [ProcessSnapshot],
+                              ownPID: Int32 = ProcessInfo.processInfo.processIdentifier) -> [InputActivity] {
+        let eligible = processes.filter {
+            $0.isUsingAudioInput && shouldList(bundleID: $0.bundleID, executableName: $0.executableName,
+                                              pid: $0.pid, ownPID: ownPID)
+        }
+        let keyed = Dictionary(grouping: eligible) {
+            stableKey(bundleID: $0.bundleID, executableName: $0.executableName,
+                      responsibleBundleID: $0.responsibleBundleID)
+        }
+        return keyed.compactMap { key, members -> InputActivity? in
+            guard let key, let member = preferredMember(members) else { return nil }
+            return InputActivity(id: key, name: member.displayName)
+        }.sorted { lhs, rhs in
+            let cmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+            return cmp == .orderedSame ? lhs.id < rhs.id : cmp == .orderedAscending
+        }
+    }
+
     static func preferredMember(_ processes: [ProcessSnapshot]) -> ProcessSnapshot? {
         let producing = processes.filter(\.isProducingAudio)
         let pool = producing.isEmpty ? processes : producing

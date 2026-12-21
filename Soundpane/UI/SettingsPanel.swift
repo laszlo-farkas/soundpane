@@ -33,6 +33,8 @@ struct SettingsPanel: View {
     @ObservedObject private var updates: UpdateCoordinator
     @State private var selectedPage = SoundpaneSettingsPage.general
     @State private var showsSidebar = true
+    @AppStorage(MixerSectionPreference.showOutput) private var showMixerOutput = true
+    @AppStorage(MixerSectionPreference.showInput) private var showMixerInput = true
     @State private var pinnedDropTarget: String?
     @State private var draggingPinnedBundleID: String?
 
@@ -220,6 +222,13 @@ struct SettingsPanel: View {
 
     private var general: some View {
         VStack(alignment: .leading, spacing: 18) {
+            settingsGroup("Menu bar mixer") {
+                Toggle("Show Output section", isOn: $showMixerOutput).toggleStyle(.switch)
+                Toggle("Show Input section", isOn: $showMixerInput).toggleStyle(.switch)
+                Text("Hide system controls without changing individual app controls.")
+                    .foregroundStyle(.secondary)
+            }
+
             settingsGroup("Startup") {
                 Toggle("Open Soundpane at login", isOn: Binding(
                     get: { model.loginItemEnabled ?? false },

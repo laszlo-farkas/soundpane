@@ -182,8 +182,8 @@ private final class PopoverBorderOverlayView: NSView {
 }
 
 extension View {
-    /// A standalone mixer panel has no system popover material underneath it.
-    /// Keep its content opaque without filling the rounded window corners.
+    /// The standalone mixer needs its own fill; system-backed popovers keep
+    /// their native material. Only the rounded exterior remains clear.
     @ViewBuilder
     func nativeMenuBarPopoverSurface(opaque: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: ControlCenterMetrics.panelCornerRadius, style: .continuous)
@@ -349,11 +349,32 @@ private enum VolumeMeterStyle {
     }
 }
 
+/// Same level palette as the playback sliders, but no handle or input gain control.
+struct ControlCenterInputMeter: View {
+    let level: Double
+
+    var body: some View {
+        let fraction = CGFloat(min(1, max(0, level)))
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.15))
+                Capsule().fill(VolumeMeterStyle.gradient(level: fraction))
+                    .frame(width: proxy.size.width * fraction)
+                    .animation(.linear(duration: 0.05), value: fraction)
+            }
+        }
+        .frame(height: 5)
+        .accessibilityLabel("Microphone level")
+        .accessibilityValue(level >= 0.9 ? "High" : level >= 0.5 ? "Moderate" : level > 0.06 ? "Low" : "Quiet")
+    }
+}
+
 struct ControlCenterVolumeSlider<Trailing: View>: View {
     @Binding var value: Double
     var isEnabled: Bool
     var maximum: Double
     var meterLevel: Double
+    var leadingSymbol: String
     @ViewBuilder var trailing: () -> Trailing
 
     init(
@@ -361,12 +382,14 @@ struct ControlCenterVolumeSlider<Trailing: View>: View {
         isEnabled: Bool,
         maximum: Double = 1,
         meterLevel: Double = 0,
+        leadingSymbol: String = "speaker.fill",
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self._value = value
         self.isEnabled = isEnabled
         self.maximum = maximum
         self.meterLevel = meterLevel
+        self.leadingSymbol = leadingSymbol
         self.trailing = trailing
     }
 
@@ -377,7 +400,7 @@ struct ControlCenterVolumeSlider<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "speaker.fill")
+            Image(systemName: leadingSymbol)
                 .imageScale(.small)
                 .foregroundStyle(.tertiary)
                 .frame(width: 11)

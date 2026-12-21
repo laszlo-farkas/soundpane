@@ -3,31 +3,25 @@ import SwiftUI
 
 struct MenuBarPanel: View {
     @ObservedObject var model: SoundpaneModel
+    @AppStorage(MixerSectionPreference.showOutput) private var showOutput = true
+    @AppStorage(MixerSectionPreference.showInput) private var showInput = true
+    @AppStorage(MixerSectionPreference.collapseOutput) private var collapseOutput = false
+    @AppStorage(MixerSectionPreference.collapseInput) private var collapseInput = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             panelTitle
-            PopoverDivider()
-            if model.outputDeviceControls.isEmpty {
-                Text("No output devices found.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 4)
-            } else {
-                OutputDevicesCard(
-                    devices: model.outputDeviceControls,
-                    outputMeterLevels: model.outputMeterLevels,
-                    referencedOutputUIDs: Set(
-                        model.rows.compactMap {
-                            let uid = $0.outputPickerSelection
-                            return uid.isEmpty ? nil : uid
-                        }
-                    ),
-                    onVolume: { model.setListedOutputVolume(uid: $0, volume: $1) },
-                    onMuted: { model.setListedOutputMuted(uid: $0, isMuted: $1) },
-                    onListeningMode: { model.setHeadphoneListeningMode($1, deviceUID: $0) },
-                    onSetDefault: { model.setSystemOutputDevice(uid: $0) }
-                )
+            if showOutput {
+                PopoverDivider()
+                mixerSectionHeader("Output", summary: collapseOutput ? model.systemOutput.outputDeviceName : nil,
+                                   collapsed: $collapseOutput)
+                if !collapseOutput { outputControls }
+            }
+            if showInput {
+                PopoverDivider()
+                mixerSectionHeader("Input", summary: collapseInput ? model.inputDevices.first(where: \.isDefault)?.name : nil,
+                                   collapsed: $collapseInput)
+                if !collapseInput { inputControls }
             }
 
             if let statusMessage = model.statusMessage {
@@ -87,6 +81,84 @@ struct MenuBarPanel: View {
         .nativeMenuBarPopoverSurface(opaque: true)
         .fixedSize(horizontal: true, vertical: true)
         .environment(\.controlActiveState, .active)
+        .onChange(of: collapseInput) { model.setInputSectionVisible(showInput && !collapseInput) }
+        .onChange(of: showInput) { model.setInputSectionVisible(showInput && !collapseInput) }
+        .onDisappear { model.setInputSectionVisible(false) }
+    }
+
+    private func mixerSectionHeader(_ title: String, summary: String?, collapsed: Binding<Bool>) -> some View {
+        Button {
+            collapsed.wrappedValue.toggle()
+        } label: {
+            HStack(spacing: 6) {
+                PanelSectionLabel(title: title)
+                Spacer(minLength: 4)
+                if let summary {
+                    Text(summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Image(systemName: collapsed.wrappedValue ? "chevron.right" : "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 24)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(collapsed.wrappedValue ? "Expand \(title)" : "Collapse \(title)")
+    }
+
+    @ViewBuilder private var outputControls: some View {
+        if model.outputDeviceControls.isEmpty {
+            Text("No output devices found.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 4)
+        } else {
+            OutputDevicesCard(
+                devices: model.outputDeviceControls,
+                outputMeterLevels: model.outputMeterLevels,
+                referencedOutputUIDs: Set(
+                    model.rows.compactMap {
+                        let uid = $0.outputPickerSelection
+                        return uid.isEmpty ? nil : uid
+                    }
+                ),
+                onVolume: { model.setListedOutputVolume(uid: $0, volume: $1) },
+                onMuted: { model.setListedOutputMuted(uid: $0, isMuted: $1) },
+                onListeningMode: { model.setHeadphoneListeningMode($1, deviceUID: $0) },
+                onSetDefault: { model.setSystemOutputDevice(uid: $0) }
+            )
+        }
+    }
+
+    @ViewBuilder private var inputControls: some View {
+        if model.inputDevices.isEmpty {
+            Text("No input devices found.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 4)
+        } else {
+            InputDevicesCard(devices: model.inputDevices, meterLevels: model.inputMeterLevels,
+                             setDefault: { model.setSystemInputDevice(uid: $0) },
+                             setVolume: { model.setListedInputVolume(uid: $0, volume: $1) })
+        }
+        if let message = model.inputMeterMessage {
+            Text(message).font(.caption).foregroundStyle(.orange)
+        }
+        if !model.inputActivity.isEmpty {
+            LabeledContent("Apps using input") {
+                Text(model.inputActivity.map(\.name).joined(separator: ", "))
+                    .lineLimit(2)
+            }.font(.caption).foregroundStyle(.secondary)
+             .help("Input activity reported by macOS, not each app's microphone level.")
+             .padding(.bottom, 3)
+        }
+        if let message = model.inputSelectionMessage {
+            Text(message).font(.caption).foregroundStyle(.orange)
+        }
     }
 
     private var panelTitle: some View {
@@ -170,6 +242,14 @@ private struct AppAudioRow: View {
         VStack(alignment: .leading, spacing: ControlCenterMetrics.controlRowSpacing) {
             HStack(alignment: .center, spacing: 0) {
                 PanelRowHeader(title: row.displayName, subtitle: rowSubtitle, icon: appIcon)
+                if model.inputActivity.contains(where: { $0.id == row.bundleID }) {
+                    Image(systemName: "mic.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .help("This app is using an audio input")
+                        .accessibilityLabel("Audio input active")
+                }
                 rowActions
             }
 

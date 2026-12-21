@@ -284,3 +284,73 @@ enum SystemVolumeControl {
         return ok
     }
 }
+/// An input control is selected exclusively from the input scope. Never fall
+/// back to a global or output control on a duplex device.
+enum InputVolumeControl {
+    private struct Property {
+        let selector: AudioObjectPropertySelector
+        let element: UInt32
+
+        func read(_ device: AudioObjectID) -> Float32? {
+            guard let value = CoreAudioProperty.float32(device, selector, scope: kAudioObjectPropertyScopeInput,
+                                                        element: element), value.isFinite else { return nil }
+            return min(1, max(0, value))
+        }
+
+        func isWritable(_ device: AudioObjectID) -> Bool {
+            CoreAudioProperty.isPropertySettable(device, selector, scope: kAudioObjectPropertyScopeInput,
+                                                 element: element)
+        }
+
+        func write(_ value: Float32, device: AudioObjectID) -> Bool {
+            CoreAudioProperty.setFloat32(device, selector, value: value, scope: kAudioObjectPropertyScopeInput,
+                                         element: element)
+        }
+    }
+
+    private static let main = [
+        Property(selector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+                 element: kAudioObjectPropertyElementMain),
+        Property(selector: kAudioDevicePropertyVolumeScalar, element: kAudioObjectPropertyElementMain)
+    ]
+
+    private static func channels(_ device: AudioObjectID) -> [Property] {
+        let streams = CoreAudioProperty.inputStreams(device)
+        guard !streams.isEmpty else { return [] }
+        var elements = Set<UInt32>()
+        for stream in streams {
+            guard let first = CoreAudioProperty.uint32(stream, kAudioStreamPropertyStartingChannel),
+                  let format = CoreAudioProperty.virtualFormat(stream), first > 0, first <= 32,
+                  format.mChannelsPerFrame > 0, format.mChannelsPerFrame <= 33 - first else { return [] }
+            for channel in first..<(first + format.mChannelsPerFrame) { elements.insert(channel) }
+        }
+        return elements.sorted().map { Property(selector: kAudioDevicePropertyVolumeScalar, element: $0) }
+    }
+
+    private static func properties(_ device: AudioObjectID) -> (read: [Property], write: [Property]) {
+        let readableMain = main.filter { $0.read(device) != nil }
+        if let writer = readableMain.first(where: { $0.isWritable(device) }) { return ([writer], [writer]) }
+        let channelProperties = channels(device)
+        if !channelProperties.isEmpty,
+           channelProperties.allSatisfy({ $0.isWritable(device) && $0.read(device) != nil }) {
+            return (channelProperties, channelProperties)
+        }
+        return (readableMain.isEmpty ? channelProperties : Array(readableMain.prefix(1)), [])
+    }
+
+    static func read(deviceID: AudioObjectID) -> (volume: Double?, writable: Bool) {
+        let controls = properties(deviceID)
+        return (controls.read.compactMap { $0.read(deviceID).map(Double.init) }.max(),
+                !controls.write.isEmpty)
+    }
+
+    static func set(deviceID: AudioObjectID, volume: Double) -> Bool {
+        guard volume.isFinite else { return false }
+        let controls = properties(deviceID).write
+        guard !controls.isEmpty else { return false }
+        let value = Float32(min(1, max(0, volume)))
+        // Multichannel input: report a failure if any channel refuses the
+        // change; the caller re-reads hardware rather than claiming success.
+        return controls.map { $0.write(value, device: deviceID) }.allSatisfy { $0 }
+    }
+}

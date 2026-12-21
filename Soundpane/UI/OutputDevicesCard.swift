@@ -29,12 +29,9 @@ struct OutputDevicesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: ControlCenterMetrics.controlRowSpacing) {
-            VStack(alignment: .leading, spacing: 2) {
-                PanelSectionLabel(title: "Sound")
-                Text("Master volume on the default output")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            Text("Master volume on the default output")
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
             if visibleDevices.count >= ControlCenterMetrics.outputsScrollRowThreshold {
                 ScrollView(.vertical, showsIndicators: true) {
@@ -221,5 +218,95 @@ private struct OutputDeviceControlRow: View {
                 ? (device.isSystemDefault ? "Unmute system output" : "Unmute \(device.name)")
                 : (device.isSystemDefault ? "Mute system output" : "Mute \(device.name)")
         )
+    }
+}
+/// Match the Output card's hierarchy, without implying all hardware exposes
+/// gain or opening any microphone just by visiting the panel.
+struct InputDevicesCard: View {
+    let devices: [InputDeviceSnapshot]
+    let meterLevels: [String: Double]
+    let setDefault: (String) -> Void
+    let setVolume: (String, Double) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ControlCenterMetrics.controlRowSpacing) {
+            Text("Input gain and live levels")
+                .font(.caption).foregroundStyle(.secondary)
+            if devices.count > 3 {
+                ScrollView(.vertical, showsIndicators: true) { deviceList }
+                    .scrollContentBackground(.hidden)
+                    .contentMargins(.trailing, ControlCenterMetrics.scrollContentTrailingInset, for: .scrollContent)
+                    .frame(maxHeight: ControlCenterMetrics.outputsScrollMaxHeight)
+            } else {
+                deviceList
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var deviceList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(devices) { device in
+                if device.id != devices.first?.id { PopoverDivider() }
+                row(device)
+            }
+        }
+    }
+
+    private func row(_ device: InputDeviceSnapshot) -> some View {
+        let liveLevel = meterLevels[device.uid]
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(device.name).font(.body.weight(.medium)).lineLimit(1)
+                defaultBadge(device)
+                Spacer(minLength: 0)
+                if liveLevel == nil {
+                    Text("—")
+                        .foregroundStyle(.tertiary).font(.caption2)
+                        .accessibilityLabel("No live level")
+                        .help("No live input level reported for this device.")
+                }
+            }
+
+            if device.canControlVolume, let volume = device.volume {
+                ControlCenterVolumeSlider(value: Binding(get: { volume }, set: { setVolume(device.uid, $0) }),
+                                          isEnabled: true, meterLevel: liveLevel ?? 0, leadingSymbol: "mic.fill") {
+                    Color.clear.frame(width: 26, height: 18).accessibilityHidden(true)
+                }
+                .accessibilityLabel("Input volume for \(device.name)")
+                .accessibilityValue("\(Int((volume * 100).rounded())) percent")
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "mic.fill").imageScale(.small).foregroundStyle(.tertiary).frame(width: 11)
+                        .accessibilityHidden(true)
+                    ControlCenterInputMeter(level: liveLevel ?? 0)
+                        .accessibilityHidden(liveLevel == nil)
+                    Text(device.volume.map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
+                        .frame(minWidth: 38, alignment: .trailing)
+                    Color.clear.frame(width: 26, height: 18).accessibilityHidden(true)
+                }
+                Text("This input does not expose adjustable gain.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2)
+    }
+
+    @ViewBuilder private func defaultBadge(_ device: InputDeviceSnapshot) -> some View {
+        if device.isDefault {
+            Text("Default").font(.caption2.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(Color.accentColor.opacity(0.15), in: Capsule())
+                .accessibilityLabel("System default input")
+        } else if device.canSetDefault {
+            Button { setDefault(device.uid) } label: {
+                Text("Set Default").font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(.quaternary.opacity(0.8), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Set \(device.name) as system default input")
+        }
     }
 }
