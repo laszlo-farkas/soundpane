@@ -120,7 +120,16 @@ final class AudioSessionModel {
         }
     }
 
-    func rows(devices: [OutputDeviceSnapshot], defaultOutputUID: String?, now: Date) -> [AppRowState] {
+    func rows(devices: [OutputDeviceSnapshot], defaultOutputUID: String?, now: Date,
+              activeOnly: Bool = false) -> [AppRowState] {
+        if activeOnly {
+            let pinnedIDs = Set(pinnedApps.map(\.bundleID))
+            // Actual HAL running-output flag, not meter or retained routing state.
+            return sortRows(tracked.values.filter(\.isProducingAudio).map {
+                rowState(for: $0, devices: devices, defaultOutputUID: defaultOutputUID,
+                         isAwaitingAudio: false, isPinned: pinnedIDs.contains($0.bundleID))
+            })
+        }
         let result = pinnedApps.map { pin -> AppRowState in
             if let entry = tracked[pin.bundleID] {
                 return rowState(

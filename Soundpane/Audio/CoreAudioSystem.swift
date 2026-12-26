@@ -151,6 +151,11 @@ final class CoreAudioSystem: SystemAudioProviding {
             }
     }
 
+    func defaultInputUID() -> String? {
+        CoreAudioProperty.objectID(CoreAudioProperty.system, kAudioHardwarePropertyDefaultInputDevice)
+            .flatMap { uid(for: $0) }
+    }
+
     func setDefaultInputDevice(uid: String) -> Bool {
         guard let deviceID = CoreAudioProperty.deviceID(forUID: uid), self.uid(for: deviceID) == uid,
               isSelectableInput(deviceID) else { return false }
@@ -190,7 +195,8 @@ final class CoreAudioSystem: SystemAudioProviding {
             let name = CoreAudioProperty.string(deviceID, kAudioDevicePropertyDeviceNameCFString) ?? uid
             let isBluetooth = CoreAudioProperty.isBluetoothOutput(deviceID)
             let isVirtual = CoreAudioProperty.isVirtualOutput(deviceID)
-            return OutputDeviceSnapshot(uid: uid, name: name, isBluetooth: isBluetooth, isVirtual: isVirtual)
+            return OutputDeviceSnapshot(uid: uid, name: name, isBluetooth: isBluetooth, isVirtual: isVirtual,
+                                        canSetDefault: isSelectableOutput(deviceID))
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -276,8 +282,20 @@ final class CoreAudioSystem: SystemAudioProviding {
         return SystemVolumeControl.setMuted(deviceID: deviceID, isMuted: isMuted)
     }
 
+    private func isSelectableOutput(_ deviceID: AudioObjectID) -> Bool {
+        CoreAudioProperty.flag(deviceID, kAudioDevicePropertyDeviceIsAlive)
+            && CoreAudioProperty.outputStreamCount(deviceID) > 0
+            && CoreAudioProperty.uint32(deviceID, kAudioDevicePropertyDeviceCanBeDefaultDevice,
+                                        scope: kAudioObjectPropertyScopeOutput) == 1
+    }
+
     func setDefaultOutputDevice(uid: String) -> Bool {
-        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid) else { return false }
+        // Preserve the explicit system picker behavior for drivers that do
+        // not expose the optional default-capability query. Automatic
+        // restoration separately requires an affirmative capability snapshot.
+        guard let deviceID = CoreAudioProperty.deviceID(forUID: uid), self.uid(for: deviceID) == uid,
+              CoreAudioProperty.flag(deviceID, kAudioDevicePropertyDeviceIsAlive),
+              CoreAudioProperty.outputStreamCount(deviceID) > 0 else { return false }
         return CoreAudioProperty.setDefaultOutputDevice(deviceID)
     }
 

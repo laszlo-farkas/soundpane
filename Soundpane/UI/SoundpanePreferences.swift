@@ -17,12 +17,12 @@ enum SoundpanePreferences {
   private static let logger = Logger(subsystem: SoundpaneIdentity.bundleID, category: "windows")
 
   @MainActor
-  static func open() {
+  static func open(page: SoundpaneSettingsPage? = nil) {
     guard AppModelHolder.resolvedModel() != nil else { return }
 
     logger.info("Received Settings action")
     let screen = AppWindowPresentation.activeScreen()
     NotificationCenter.default.post(name: .soundpaneCloseMenuPopover, object: nil)
-    SettingsWindowController.shared.present(on: screen)
+    SettingsWindowController.shared.present(on: screen, page: page)
   }
 }

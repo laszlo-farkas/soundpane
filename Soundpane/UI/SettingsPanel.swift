@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-private enum SoundpaneSettingsPage: String, CaseIterable, Identifiable {
+enum SoundpaneSettingsPage: String, CaseIterable, Identifiable {
     case general = "General"
+    case devices = "Audio Devices"
     case pinnedApps = "Pinned Apps"
     case updates = "Updates"
     case support = "Support"
@@ -12,6 +13,7 @@ private enum SoundpaneSettingsPage: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .general: "switch.2"
+        case .devices: "speaker.wave.2"
         case .pinnedApps: "music.note.list"
         case .updates: "arrow.clockwise"
         case .support: "cup.and.saucer"
@@ -21,6 +23,7 @@ private enum SoundpaneSettingsPage: String, CaseIterable, Identifiable {
     var iconColor: Color {
         switch self {
         case .general: .secondary
+        case .devices: .indigo
         case .pinnedApps: .purple
         case .updates: .blue
         case .support: SupportTipButtons.coffeeOrange
@@ -38,9 +41,10 @@ struct SettingsPanel: View {
     @State private var pinnedDropTarget: String?
     @State private var draggingPinnedBundleID: String?
 
-    init(model: SoundpaneModel) {
+    init(model: SoundpaneModel, initialPage: SoundpaneSettingsPage = .general) {
         _model = ObservedObject(wrappedValue: model)
         _updates = ObservedObject(wrappedValue: model.updates)
+        _selectedPage = State(initialValue: initialPage)
     }
 
     var body: some View {
@@ -159,6 +163,7 @@ struct SettingsPanel: View {
         )) {
             Section {
                 sidebarRow(.general)
+                sidebarRow(.devices)
             }
             Section {
                 sidebarRow(.pinnedApps)
@@ -178,14 +183,15 @@ struct SettingsPanel: View {
         return Label {
             Text(page.rawValue)
                 .fontWeight(selected ? .medium : .regular)
+                .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
         } icon: {
             Image(systemName: page.symbol)
                 .font(.system(size: 11, weight: .semibold))
                 .frame(width: 20, height: 20)
-                .foregroundStyle(selected ? Color.primary : page.iconColor)
+                .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : page.iconColor)
                 .background(
                     RoundedRectangle(cornerRadius: 5)
-                        .fill(selected ? Color.primary.opacity(0.12) : page.iconColor.opacity(0.15))
+                        .fill(selected ? Color.white.opacity(0.15) : page.iconColor.opacity(0.15))
                 )
                 .accessibilityHidden(true)
         }
@@ -214,6 +220,7 @@ struct SettingsPanel: View {
     private var pageContent: some View {
         switch selectedPage {
         case .general: general
+        case .devices: deviceSettings
         case .pinnedApps: pinnedApps
         case .updates: updatesPage
         case .support: support
@@ -225,7 +232,11 @@ struct SettingsPanel: View {
             settingsGroup("Menu bar mixer") {
                 Toggle("Show Output section", isOn: $showMixerOutput).toggleStyle(.switch)
                 Toggle("Show Input section", isOn: $showMixerInput).toggleStyle(.switch)
-                Text("Hide system controls without changing individual app controls.")
+                Toggle("Show only apps with active output", isOn: Binding(
+                    get: { model.mixerCustomization.activeAppsOnly },
+                    set: { model.setActiveAppsOnly($0) }
+                )).toggleStyle(.switch)
+                Text("Includes unpinned apps when macOS reports an active output stream. An active stream may be silent or muted. Your pinned apps and saved controls stay unchanged.")
                     .foregroundStyle(.secondary)
             }
 
@@ -275,6 +286,82 @@ struct SettingsPanel: View {
                 }
             }
         }
+    }
+
+    private var deviceSettings: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Show or hide individual devices in Soundpane without changing the hardware or saved app routes. The current system default always stays visible.")
+                .foregroundStyle(.secondary)
+            ForEach(AudioDeviceDirection.allCases) { direction in
+                settingsGroup("\(direction.title) devices") {
+                    let items = model.deviceVisibilityItems(direction)
+                    if items.isEmpty {
+                        Text("No devices found.").foregroundStyle(.secondary)
+                    }
+                    ForEach(items) { item in
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name).lineLimit(1)
+                                Text(deviceVisibilitySummary(item))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .help(item.uid)
+                            Spacer()
+                            Toggle("Show \(item.name) in \(direction.rawValue)", isOn: Binding(
+                                get: { !item.isHidden },
+                                set: { model.setDeviceHidden(!$0, uid: item.uid, direction: direction) }
+                            ))
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                        }
+                        if item.uid != items.last?.uid { Divider() }
+                    }
+                }
+            }
+            settingsGroup("Automatic default restoration") {
+                Text("Soundpane can try to restore a selected system default if macOS or another app changes it. This is not a system-wide lock. Choosing another default in Soundpane stops restoration. Each enable or retry allows up to three attempts to avoid fighting other apps.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ForEach(AudioDeviceDirection.allCases) { direction in
+                    let target = model.restorationTarget(direction)
+                    Toggle("Restore selected \(direction.rawValue) automatically", isOn: Binding(
+                        get: { model.restorationTarget(direction) != nil },
+                        set: { model.setRestorationEnabled($0, direction: direction) }
+                    ))
+                    .toggleStyle(.switch)
+                    .disabled(target == nil && !model.canEnableRestoration(direction))
+                    if let target {
+                        LabeledContent("Selected \(direction.rawValue)", value: target.name)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            if let message = model.restorationMessages[direction] {
+                                Text(message)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 4)
+                            Button("Retry") { model.retryRestoration(direction) }
+                                .accessibilityLabel("Retry automatic \(direction.rawValue) restoration")
+                        }
+                    } else if !model.canEnableRestoration(direction) {
+                        Text(model.pendingManualDefaultDirections.contains(direction)
+                             ? "Waiting for the default device change."
+                             : "Select an available system default first.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if direction != AudioDeviceDirection.allCases.last { Divider() }
+                }
+            }
+        }
+    }
+
+    private func deviceVisibilitySummary(_ item: DeviceVisibilityItem) -> String {
+        if item.isDefault {
+            return item.isHidden ? "System default · hidden when not default" : "System default · always visible"
+        }
+        if !item.isConnected { return "Unavailable · hidden" }
+        return item.isHidden ? "Connected · hidden" : "Connected · visible"
     }
 
     private var pinnedApps: some View {

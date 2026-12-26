@@ -105,12 +105,12 @@ Soundpane checks which apps are playing audio or using an input and which device
 
 Soundpane has no Dock icon. **Click** the speaker in the menu bar to open the panel; **click outside** the panel (or another app) to dismiss it. **Control-click** or **right-click** the icon for **Settings...** and **Quit Soundpane**.
 
-The mixer lists **Output**, **Input**, and your pinned **Apps**. Collapse Output or Input individually, or hide either section in **Settings → General → Menu bar mixer**.
+The mixer lists **Output**, **Input**, and your pinned **Apps**. Collapse Output or Input individually, or hide either section in **Settings → General → Menu bar mixer**. You can also hide individual input/output devices in **Settings → Audio Devices**. This only changes what Soundpane displays; the current system default stays visible, and saved routes are preserved. The same page offers separate, off-by-default automatic restoration of the selected input and output. It is a best-effort feature with bounded attempts, not a system-wide lock.
 
 - **⚙ Settings** opens a normal macOS settings window (version info, **Open at login**, **Pinned Apps**, and **Support** tips). Pin, remove, scroll, and **drag** by the row handle to reorder; order is saved and used in the menu bar list.
 - **Input** lists connected microphones. Choose **Set Default**, adjust gain where supported, and see levels for compatible inputs automatically. Apps with their own microphone setting may ignore the system default; Soundpane does not route microphones per app. A mic icon shows reported input activity, not a per-app input level.
-- **+** adds apps from an installed-app picker, including Apple’s **Phone** app if present. Only pinned apps appear in the panel. The list is saved across launches.
-- When a pinned app plays, its row updates live. Other apps never appear on their own.
+- **+** adds apps from an installed-app picker, including Apple’s **Phone** app if present. By default, pinned apps appear in the panel and the list is saved across launches.
+- In **Settings → General → Menu bar mixer**, enable **Show only apps with active output** to see apps with a current output stream, including unpinned apps. An active stream can be silent or muted. The preference preserves your pins and settings; simply displaying an active app does not start audio capture or change its routing.
 - Each row has a volume slider (up to 200% after accepting the hearing-safety terms), a mute button, and an output picker on the right. **System Output** follows the current default device.
 - **↺** (**Reset All to System Volume**) clears every saved volume, mute, and output choice.
 - Settings are stored in UserDefaults by the parent app's bundle ID. Chrome helpers and Safari's WebKit processes are saved as Chrome and Safari. A tool with no bundle ID is stored as `exec:` plus its executable name.

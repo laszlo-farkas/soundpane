@@ -33,6 +33,7 @@ struct InputDeviceSnapshot: Equatable, Identifiable, Sendable {
 
 protocol SystemAudioProviding: AnyObject {
     func inputDevices() -> [InputDeviceSnapshot]
+    func defaultInputUID() -> String?
     func setDefaultInputDevice(uid: String) -> Bool
     func setInputDeviceVolume(uid: String, volume: Double) -> Bool
     func start(onChange: @escaping () -> Void)
@@ -54,6 +55,8 @@ protocol SystemAudioProviding: AnyObject {
 
 
 extension SystemAudioProviding {
+    func defaultInputUID() -> String? { inputDevices().first(where: \.isDefault)?.uid }
+
     // Observers and fixtures need not implement a writable hardware gain.
     func setInputDeviceVolume(uid: String, volume: Double) -> Bool { false }
 }

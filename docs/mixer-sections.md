@@ -66,3 +66,49 @@ and dismissing the mixer cancels queued starts before they reach a capture
 session. Closing and reopening uses a new presentation, never a stale level.
 The tests do not activate physical microphones or verify that a particular
 combination of audio drivers allows simultaneous access.
+
+## Hide individual devices, active output apps, and automatic restoration
+
+In **Settings → Audio Devices**, hide individual input or output devices by
+their stable device UID. The two directions are independent, even when one
+physical device has both. This only changes Soundpane's lists and per-app
+picker choices; it does not disable a device, alter an existing app route,
+or change microphone permission. The current system default stays visible.
+A hidden selected app output remains labelled in that app's picker, including
+an unavailable saved output; choose System Output to clear the route or show
+the device again in Settings. Disconnected hidden devices stay manageable.
+
+In **Settings → General → Menu bar mixer**, optionally show only apps whose
+output stream is active according to macOS. This includes new unpinned apps
+and excludes idle pinned and input-only apps from the view. Active output
+does not prove audible audio (a stream may be silent or muted). Switching
+the view preserves pins, individual settings and routing. Simply appearing
+as an unpinned row does not create a passthrough capture/tap; adjusting its
+volume, route, mute or explicitly pinning it remains a user action.
+
+In **Audio Devices**, independently opt in to restoring the current system
+default input or output. This is best-effort automatic restoration, not a
+system-wide lock or a guarantee against competing apps. Soundpane waits for
+a stable change, spaces attempts, and allows at most three automatic
+attempts per enable/retry (or new Soundpane launch) even when another app repeatedly changes it back.
+It waits while the device is unavailable or the Mac sleeps. Explicitly
+switching a default in Soundpane turns restoration off for that direction;
+Stop/Retry is available, and queued automatic changes are revocable before
+entering the HAL setter. A change already inside that synchronous setter
+cannot be cancelled. Device gain and app-specific settings are independent.
+The preferences are off by default.
+
+Verification: all 100 native tests passed in the isolated Apple Silicon
+development build, including synthetic input/output default changes during
+target preflight, queued permit revocation, stale manual choices and blocked
+wake discovery. Offscreen native SwiftUI previews cover dark/light Audio
+Devices settings and the active-only mixer with fictional devices and apps.
+A separate hardware trial on Apple Silicon used the real Core Audio default
+output setter and production restoration logic. The Mac speakers were
+changed briefly to a connected display and restored in one guarded attempt;
+original input/output defaults and readable levels remained unchanged. A
+separate owned silent output-only stream appeared as an unpinned active row
+and disappeared after stopping. No microphone capture, real user app tap,
+permission prompt, physical gain adjustment or input switch was performed.
+Only one selectable microphone was connected; multi-input, Bluetooth,
+real sleep/wake and Intel hardware behavior remain unverified.

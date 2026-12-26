@@ -7,6 +7,12 @@ import ServiceManagement
 @MainActor
 final class SoundpaneModel: ObservableObject {
     @Published private(set) var rows: [AppRowState] = []
+    @Published private(set) var mixerCustomization: MixerCustomization
+    @Published private(set) var restorationMessages: [AudioDeviceDirection: String] = [:]
+    private var restoration: [AudioDeviceDirection: DefaultRestoreRuntime] = [:]
+    @Published private(set) var pendingManualDefaultDirections: Set<AudioDeviceDirection> = []
+    private var manualDefaultTokens: [AudioDeviceDirection: UUID] = [:]
+    private var completedManualDefaultTokens: [AudioDeviceDirection: UUID] = [:]
     @Published private(set) var devices: [OutputDeviceSnapshot] = []
     @Published private(set) var systemOutput = SystemOutputState(
         volume: 1,
@@ -92,6 +98,7 @@ final class SoundpaneModel: ObservableObject {
         let loaded = store.load()
         let pins = store.loadPinned()
         self.store = store
+        self.mixerCustomization = store.loadCustomization()
         self.engine = engine
         self.system = system
         self.audioQueue = audioQueue
@@ -111,6 +118,87 @@ final class SoundpaneModel: ObservableObject {
             system.start { [weak self] in Self.onMain { self?.refresh() } }
         }) { _ in }
         refresh()
+    }
+
+    /// The full device snapshots stay authoritative for routing/fallback and discovery.
+    /// The current default always remains reachable, even if marked hidden.
+    var visibleInputDevices: [InputDeviceSnapshot] {
+        inputDevices.filter { $0.isDefault || mixerCustomization.hiddenInputs[$0.uid] == nil }
+    }
+
+    var visibleOutputControls: [OutputDeviceControlState] {
+        outputDeviceControls.filter { $0.isSystemDefault || mixerCustomization.hiddenOutputs[$0.uid] == nil }
+    }
+
+    func hiddenDeviceCount(_ direction: AudioDeviceDirection) -> Int {
+        mixerCustomization.hidden(direction).count
+    }
+
+    func deviceVisibilityItems(_ direction: AudioDeviceDirection) -> [DeviceVisibilityItem] {
+        let hidden = mixerCustomization.hidden(direction)
+        var items: [DeviceVisibilityItem] = []
+        if direction == .input {
+            items = inputDevices.map {
+                .init(uid: $0.uid, name: $0.name, isConnected: true, isDefault: $0.isDefault,
+                      isHidden: hidden[$0.uid] != nil)
+            }
+        } else {
+            items = devices.map {
+                .init(uid: $0.uid, name: $0.name, isConnected: true,
+                      isDefault: $0.uid == systemOutput.outputDeviceUID, isHidden: hidden[$0.uid] != nil)
+            }
+        }
+        let present = Set(items.map(\.uid))
+        items += hidden.filter { !present.contains($0.key) }.map {
+            .init(uid: $0.key, name: $0.value, isConnected: false, isDefault: false, isHidden: true)
+        }
+        return items.sorted { lhs, rhs in
+            if lhs.isDefault != rhs.isDefault { return lhs.isDefault }
+            if lhs.isConnected != rhs.isConnected { return lhs.isConnected }
+            let order = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+            return order == .orderedSame ? lhs.uid < rhs.uid : order == .orderedAscending
+        }
+    }
+
+    func setDeviceHidden(_ hidden: Bool, uid: String, direction: AudioDeviceDirection) {
+        guard let item = deviceVisibilityItems(direction).first(where: { $0.uid == uid }) else { return }
+        guard !hidden || item.isConnected else { return }
+        var preferences = mixerCustomization
+        preferences.setHidden(hidden, device: .init(uid: uid, name: item.name), direction: direction)
+        saveCustomization(preferences)
+        // No route, pin, meter, permission, or hardware changes on a display preference.
+    }
+
+    func appOutputDevices(for row: AppRowState) -> [OutputDeviceSnapshot] {
+        let selected = row.outputPickerSelection
+        let saved = row.setting.outputDeviceUID
+        var list = devices.compactMap { device -> OutputDeviceSnapshot? in
+            guard mixerCustomization.hiddenOutputs[device.uid] != nil else { return device }
+            guard device.uid == selected || device.uid == saved else { return nil }
+            var labelled = device
+            labelled.name += " (hidden)"
+            return labelled
+        }
+        if let saved, !devices.contains(where: { $0.uid == saved }),
+           let name = row.setting.outputDeviceName {
+            let suffix = mixerCustomization.hiddenOutputs[saved] != nil ? " (hidden, unavailable)" : " (unavailable)"
+            list.append(OutputDeviceSnapshot(uid: saved, name: name + suffix, canSetDefault: false))
+        }
+        return list
+    }
+
+    func setActiveAppsOnly(_ enabled: Bool) {
+        var preferences = mixerCustomization
+        preferences.activeAppsOnly = enabled
+        saveCustomization(preferences)
+        // Rebuild only the visible app rows; no engine sync or new capture.
+        publishRows()
+    }
+
+    private func saveCustomization(_ preferences: MixerCustomization) {
+        guard mixerCustomization != preferences else { return }
+        mixerCustomization = preferences
+        store.saveCustomization(preferences)
     }
 
     var addAppCandidates: [IdleAppSnapshot] {
@@ -238,15 +326,187 @@ final class SoundpaneModel: ObservableObject {
     }
 
     func setSystemOutputDevice(uid: String) {
-        guard !uid.isEmpty else { return }
-        enqueueHardwareChange { $0.setDefaultOutputDevice(uid: uid) }
+        guard !sleeping, !isShutdown,
+              devices.contains(where: { $0.uid == uid }),
+              systemOutput.outputDeviceUID != uid else { return }
+        // An explicit choice in Soundpane wins, rather than fighting it.
+        setRestorationEnabled(false, direction: .output)
+        let token = beginManualDefaultChange(.output)
+        enqueueHardwareChange(completion: { [weak self] _ in
+            self?.completeManualDefaultChange(.output, token: token)
+        }) { $0.setDefaultOutputDevice(uid: uid) }
     }
 
     func setSystemInputDevice(uid: String) {
-        guard inputDevices.contains(where: { $0.uid == uid && !$0.isDefault && $0.canSetDefault }) else { return }
+        guard !sleeping, !isShutdown,
+              inputDevices.contains(where: { $0.uid == uid && !$0.isDefault && $0.canSetDefault }) else { return }
+        setRestorationEnabled(false, direction: .input)
+        let token = beginManualDefaultChange(.input)
         enqueueHardwareChange(completion: { [weak self] changed in
+            self?.completeManualDefaultChange(.input, token: token)
             self?.inputSelectionMessage = changed ? nil : "Could not switch the system microphone."
         }) { $0.setDefaultInputDevice(uid: uid) }
+    }
+
+    func restorationTarget(_ direction: AudioDeviceDirection) -> PreferredAudioDevice? {
+        mixerCustomization.preferred(direction)
+    }
+
+    func canEnableRestoration(_ direction: AudioDeviceDirection) -> Bool {
+        !sleeping && !isShutdown && snapshot != nil && !pendingManualDefaultDirections.contains(direction)
+            && currentSelectableDefault(direction) != nil
+    }
+
+    private func beginManualDefaultChange(_ direction: AudioDeviceDirection) -> UUID {
+        let token = UUID()
+        manualDefaultTokens[direction] = token
+        completedManualDefaultTokens[direction] = nil
+        pendingManualDefaultDirections.insert(direction)
+        return token
+    }
+
+    private func completeManualDefaultChange(_ direction: AudioDeviceDirection, token: UUID) {
+        guard manualDefaultTokens[direction] == token else { return }
+        // With the serialized audio queue, a subsequent published snapshot is
+        // read after this setter. Do not bind a new preference to the old UID.
+        completedManualDefaultTokens[direction] = token
+    }
+
+    private func retireManualDefaultChangesAfterSnapshot() {
+        for (direction, token) in completedManualDefaultTokens where manualDefaultTokens[direction] == token {
+            manualDefaultTokens[direction] = nil
+            pendingManualDefaultDirections.remove(direction)
+        }
+        completedManualDefaultTokens.removeAll()
+    }
+
+    private func cancelManualDefaultChanges() {
+        manualDefaultTokens.removeAll()
+        completedManualDefaultTokens.removeAll()
+        pendingManualDefaultDirections.removeAll()
+    }
+
+    private func currentSelectableDefault(_ direction: AudioDeviceDirection) -> PreferredAudioDevice? {
+        guard let snapshot else { return nil }
+        if direction == .input {
+            return snapshot.inputDevices.first(where: { $0.isDefault && $0.canSetDefault }).map {
+                .init(uid: $0.uid, name: $0.name)
+            }
+        }
+        guard let uid = snapshot.systemOutput.outputDeviceUID,
+              let device = snapshot.devices.first(where: { $0.uid == uid && $0.canSetDefault }) else { return nil }
+        return .init(uid: device.uid, name: device.name)
+    }
+
+    func setRestorationEnabled(_ enabled: Bool, direction: AudioDeviceDirection) {
+        var preferences = mixerCustomization
+        if enabled {
+            guard preferences.preferred(direction) == nil,
+                  canEnableRestoration(direction),
+                  let chosen = currentSelectableDefault(direction) else { return }
+            preferences.setPreferred(chosen, direction: direction)
+        } else {
+            guard preferences.preferred(direction) != nil else { return }
+            preferences.setPreferred(nil, direction: direction)
+        }
+        cancelRestore(direction, resetAttempts: true)
+        saveCustomization(preferences)
+        if enabled, let target = preferences.preferred(direction) {
+            setRestorationMessage("Restoring automatically: \(target.name)", direction: direction)
+        } else {
+            setRestorationMessage(nil, direction: direction)
+        }
+    }
+
+    func retryRestoration(_ direction: AudioDeviceDirection) {
+        guard !sleeping, !isShutdown, restorationTarget(direction) != nil else { return }
+        cancelRestore(direction, resetAttempts: true)
+        refresh()
+    }
+
+    private func cancelRestore(_ direction: AudioDeviceDirection, resetAttempts: Bool = false) {
+        var runtime = restoration[direction] ?? DefaultRestoreRuntime()
+        runtime.cancelPending()
+        restoration[direction] = resetAttempts ? DefaultRestoreRuntime() : runtime
+    }
+
+    private func setRestorationMessage(_ message: String?, direction: AudioDeviceDirection) {
+        guard restorationMessages[direction] != message else { return }
+        restorationMessages[direction] = message
+    }
+
+    private func reconcileRestoration(_ direction: AudioDeviceDirection) {
+        guard !sleeping, !isShutdown, let target = restorationTarget(direction) else { return }
+        var runtime = restoration[direction] ?? DefaultRestoreRuntime()
+        let currentUID = direction == .input
+            ? inputDevices.first(where: \.isDefault)?.uid
+            : systemOutput.outputDeviceUID
+        let targetAvailable = direction == .input
+            ? inputDevices.contains { $0.uid == target.uid && $0.canSetDefault }
+            : devices.contains { $0.uid == target.uid && $0.canSetDefault }
+
+        guard targetAvailable, let currentUID else {
+            runtime.cancelPending()
+            restoration[direction] = runtime
+            setRestorationMessage("Waiting for \(target.name) or the system default to become available.", direction: direction)
+            return
+        }
+        if currentUID == target.uid {
+            runtime.cancelPending()
+            restoration[direction] = runtime
+            let message = runtime.attempts >= DefaultRestoreRuntime.maximumAttempts
+                ? "Selected: \(target.name). Retry to re-arm restoration."
+                : "Restoring automatically: \(target.name)"
+            setRestorationMessage(message, direction: direction)
+            return
+        }
+        if runtime.attempts >= DefaultRestoreRuntime.maximumAttempts {
+            if runtime.permit == nil {
+                setRestorationMessage("Paused after 3 attempts. Retry when you’re ready.", direction: direction)
+            }
+            return
+        }
+        guard runtime.permit == nil else { return }
+
+        let moment = now()
+        if runtime.mismatchUID != currentUID || runtime.mismatchSince == nil {
+            runtime.mismatchUID = currentUID
+            runtime.mismatchSince = moment
+            restoration[direction] = runtime
+            setRestorationMessage("Waiting to restore \(target.name)…", direction: direction)
+            return
+        }
+        guard let since = runtime.mismatchSince,
+              moment.timeIntervalSince(since) >= DefaultRestoreRuntime.debounce,
+              runtime.lastAttempt.map({ moment.timeIntervalSince($0) >= DefaultRestoreRuntime.retrySpacing }) ?? true else { return }
+
+        let permit = DefaultRestorePermit()
+        runtime.permit = permit
+        runtime.lastAttempt = moment
+        runtime.attempts += 1
+        restoration[direction] = runtime
+        setRestorationMessage("Trying to restore \(target.name) (\(runtime.attempts)/3)…", direction: direction)
+        enqueueHardwareChange(completion: { [weak self] _ in
+            guard let self, var current = self.restoration[direction],
+                  current.permit === permit else { return }
+            current.permit = nil
+            self.restoration[direction] = current
+        }) { system in
+            // Revalidate the exact competing default and target on the audio queue.
+            // A newer manual choice/unlock/sleep can revoke the permit before setter entry.
+            if direction == .input {
+                let inputs = system.inputDevices()
+                guard inputs.contains(where: { $0.uid == target.uid && $0.canSetDefault }),
+                      system.defaultInputUID() == currentUID,
+                      permit.take() else { return false }
+                return system.setDefaultInputDevice(uid: target.uid)
+            }
+            guard system.outputDevices().contains(where: { $0.uid == target.uid && $0.canSetDefault }),
+                  system.outputDeviceIsAvailable(uid: target.uid),
+                  system.defaultOutputUID() == currentUID,
+                  permit.take() else { return false }
+            return system.setDefaultOutputDevice(uid: target.uid)
+        }
     }
 
     func setListedInputVolume(uid: String, volume: Double) {
@@ -407,7 +667,11 @@ final class SoundpaneModel: ObservableObject {
                 let activity = ProcessIdentity.inputActivity(result.processes)
                 if self.inputActivity != activity { self.inputActivity = activity }
                 if self.outputDeviceControls != result.outputControls { self.outputDeviceControls = result.outputControls }
+                self.retireManualDefaultChangesAfterSnapshot()
                 self.publish()
+                for direction in AudioDeviceDirection.allCases {
+                    self.reconcileRestoration(direction)
+                }
             }
             if again { self.refresh() }
         }
@@ -433,6 +697,13 @@ final class SoundpaneModel: ObservableObject {
     func handleSleep() {
         guard !isShutdown, !sleeping else { return }
         sleeping = true
+        cancelManualDefaultChanges()
+        for direction in AudioDeviceDirection.allCases {
+            cancelRestore(direction)
+            if let target = restorationTarget(direction) {
+                setRestorationMessage("Paused while sleeping: \(target.name)", direction: direction)
+            }
+        }
         stopInputMeters()
         inputActivity = []
         audioGeneration &+= 1
@@ -456,6 +727,8 @@ final class SoundpaneModel: ObservableObject {
     func shutdown(completion: @escaping @MainActor () -> Void = {}) {
         guard !isShutdown else { return }
         isShutdown = true
+        cancelManualDefaultChanges()
+        for direction in AudioDeviceDirection.allCases { cancelRestore(direction) }
         stopInputMeters()
         audioGeneration &+= 1
         pendingHardwareChanges.removeAll()
@@ -467,11 +740,15 @@ final class SoundpaneModel: ObservableObject {
         }) { _ in completion() }
     }
 
-    private func publish() {
-        let moment = now()
+    private func publishRows() {
         let output = snapshot?.systemOutput.outputDeviceUID
-        let nextRows = session.rows(devices: devices, defaultOutputUID: output, now: moment)
+        let nextRows = session.rows(devices: devices, defaultOutputUID: output, now: now(),
+                                    activeOnly: mixerCustomization.activeAppsOnly)
         if rows != nextRows { rows = nextRows }
+    }
+
+    private func publish() {
+        publishRows()
         if pinnedApps != session.pinnedApps { pinnedApps = session.pinnedApps }
         let custom = !session.settings.isEmpty
         if hasCustomSettings != custom { hasCustomSettings = custom }

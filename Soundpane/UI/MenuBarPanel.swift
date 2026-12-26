@@ -38,7 +38,16 @@ struct MenuBarPanel: View {
                 emptyState
             } else {
                 PopoverDivider()
-                PanelSectionLabel(title: "Apps")
+                HStack {
+                    PanelSectionLabel(title: model.mixerCustomization.activeAppsOnly ? "Active output apps" : "Apps")
+                    Spacer()
+                    if model.mixerCustomization.activeAppsOnly {
+                        Text("Output stream")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .help("An active output stream may be silent or muted.")
+                    }
+                }
                 ScrollView(.vertical, showsIndicators: appsScrollShowsIndicators) {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(model.rows) { row in
@@ -111,14 +120,14 @@ struct MenuBarPanel: View {
     }
 
     @ViewBuilder private var outputControls: some View {
-        if model.outputDeviceControls.isEmpty {
-            Text("No output devices found.")
+        if model.visibleOutputControls.isEmpty {
+            Text(model.outputDeviceControls.isEmpty ? "No output devices found." : "No visible outputs. Manage devices in Settings.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 4)
         } else {
             OutputDevicesCard(
-                devices: model.outputDeviceControls,
+                devices: model.visibleOutputControls,
                 outputMeterLevels: model.outputMeterLevels,
                 referencedOutputUIDs: Set(
                     model.rows.compactMap {
@@ -132,19 +141,21 @@ struct MenuBarPanel: View {
                 onSetDefault: { model.setSystemOutputDevice(uid: $0) }
             )
         }
+        devicePreferenceNote(.output)
     }
 
     @ViewBuilder private var inputControls: some View {
-        if model.inputDevices.isEmpty {
-            Text("No input devices found.")
+        if model.visibleInputDevices.isEmpty {
+            Text(model.inputDevices.isEmpty ? "No input devices found." : "No visible inputs. Manage devices in Settings.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 4)
         } else {
-            InputDevicesCard(devices: model.inputDevices, meterLevels: model.inputMeterLevels,
+            InputDevicesCard(devices: model.visibleInputDevices, meterLevels: model.inputMeterLevels,
                              setDefault: { model.setSystemInputDevice(uid: $0) },
                              setVolume: { model.setListedInputVolume(uid: $0, volume: $1) })
         }
+        devicePreferenceNote(.input)
         if let message = model.inputMeterMessage {
             Text(message).font(.caption).foregroundStyle(.orange)
         }
@@ -158,6 +169,43 @@ struct MenuBarPanel: View {
         }
         if let message = model.inputSelectionMessage {
             Text(message).font(.caption).foregroundStyle(.orange)
+        }
+    }
+
+    @ViewBuilder
+    private func devicePreferenceNote(_ direction: AudioDeviceDirection) -> some View {
+        let hidden = model.hiddenDeviceCount(direction)
+        if hidden > 0 {
+            HStack(spacing: 4) {
+                Text("\(hidden) hidden")
+                Spacer(minLength: 0)
+                Button("Manage devices…") {
+                    if UsageLicenseGate.isAccepted {
+                        SoundpanePreferences.open(page: .devices)
+                    } else {
+                        UsageLicenseWindowController.shared.presentRequired()
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
+                .accessibilityLabel("Manage hidden \(direction.rawValue) devices")
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+        if let message = model.restorationMessages[direction] {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Image(systemName: "arrow.clockwise")
+                    .accessibilityHidden(true)
+                Text(message).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Stop") { model.setRestorationEnabled(false, direction: direction) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityLabel("Stop automatic \(direction.rawValue) restoration")
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -221,9 +269,11 @@ struct MenuBarPanel: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("No apps yet")
+            Text(model.mixerCustomization.activeAppsOnly ? "No active output apps" : "No apps yet")
                 .font(.body.weight(.medium))
-            Text("Use + above to add an app. Levels apply when it plays audio.")
+            Text(model.mixerCustomization.activeAppsOnly
+                 ? "Apps appear when macOS reports an active output stream. Pinned apps are kept in Settings."
+                 : "Use + above to add an app. Levels apply when it plays audio.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -300,7 +350,17 @@ private struct AppAudioRow: View {
             if row.isPinned && row.isAwaitingAudio {
                 removePinButton
             }
-            if !appOutputDevices.isEmpty {
+            if !row.isPinned {
+                Button {
+                    model.addPinnedApp(IdleAppSnapshot(bundleID: row.bundleID, displayName: row.displayName, pid: row.pid))
+                } label: {
+                    Image(systemName: "pin").frame(width: 26, height: 26)
+                }
+                .buttonStyle(.borderless)
+                .help("Pin this app")
+                .accessibilityLabel("Pin \(row.displayName)")
+            }
+            if !appOutputDevices.isEmpty || row.setting.outputDeviceUID != nil {
                 OutputDevicePicker(
                     devices: appOutputDevices,
                     includesSystemOutput: true,
@@ -311,7 +371,7 @@ private struct AppAudioRow: View {
     }
 
     private var rowSubtitle: String? {
-        if row.isProducingAudio { return "Playing now" }
+        if row.isProducingAudio { return "Output active" }
         if row.isAwaitingAudio {
             return row.setting.isPassthrough ? "Waiting for audio" : "Saved for next playback"
         }
@@ -319,13 +379,7 @@ private struct AppAudioRow: View {
     }
 
     private var appOutputDevices: [OutputDeviceSnapshot] {
-        var list = devices
-        if let saved = row.setting.outputDeviceUID,
-           !devices.contains(where: { $0.uid == saved }),
-           let name = row.setting.outputDeviceName {
-            list.append(OutputDeviceSnapshot(uid: saved, name: name))
-        }
-        return list
+        model.appOutputDevices(for: row)
     }
 
     private var removePinButton: some View {

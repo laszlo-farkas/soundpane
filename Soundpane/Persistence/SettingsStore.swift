@@ -40,6 +40,7 @@ final class MemoryStore: KeyValueStoring {
 final class SettingsStore {
     static let storageKey = "appAudioSettings"
     static let pinnedAppsKey = "pinnedApps"
+    static let customizationKey = "mixerCustomization.v1"
 
     private let storage: KeyValueStoring
     private let key: String
@@ -53,6 +54,28 @@ final class SettingsStore {
         self.storage = storage
         self.key = key
         self.pinnedKey = pinnedKey
+    }
+
+    func loadCustomization() -> MixerCustomization {
+        guard let data = storage.data(forKey: Self.customizationKey),
+              let preferences = try? JSONDecoder().decode(MixerCustomization.self, from: data) else {
+            return MixerCustomization()
+        }
+        // Bad or empty persisted identifiers must never select hardware.
+        var sanitized = preferences
+        sanitized.hiddenInputs = sanitized.hiddenInputs.filter { !$0.key.isEmpty }
+        sanitized.hiddenOutputs = sanitized.hiddenOutputs.filter { !$0.key.isEmpty }
+        for direction in AudioDeviceDirection.allCases {
+            if sanitized.preferred(direction)?.uid.isEmpty == true {
+                sanitized.setPreferred(nil, direction: direction)
+            }
+        }
+        return sanitized
+    }
+
+    func saveCustomization(_ preferences: MixerCustomization) {
+        guard let data = try? JSONEncoder().encode(preferences) else { return }
+        storage.setData(data, forKey: Self.customizationKey)
     }
 
     func loadPinned() -> [PinnedApp] {

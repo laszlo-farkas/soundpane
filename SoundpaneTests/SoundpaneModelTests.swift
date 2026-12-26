@@ -2,6 +2,7 @@ import SwiftUI
 import XCTest
 import Combine
 import ServiceManagement
+import AppKit
 
 @MainActor
 final class SoundpaneModelTests: XCTestCase {
@@ -448,6 +449,462 @@ final class SoundpaneModelTests: XCTestCase {
         XCTAssertEqual(writes, ["unregister", "register"])
     }
 
+    func testActiveOnlyShowsUnpinnedAndPreservesPinsAndNoNewPassiveTap() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers]
+        h.system.defaultUID = h.speakers.uid
+        var micOnly = h.playing("test.mic", "Input Only", id: 4)
+        micOnly.isProducingAudio = false
+        micOnly.isUsingAudioInput = true
+        h.system.processList = [h.playing("test.unpinned", "Unpinned", id: 2), micOnly]
+        let pin = PinnedApp(bundleID: "test.idle", displayName: "Idle Pin")
+        let m = h.makeModel(pinned: [pin])
+        let prior = h.engine.syncCount
+        XCTAssertEqual(m.rows.map(\.bundleID), [pin.bundleID])
+        m.setActiveAppsOnly(true)
+        XCTAssertEqual(m.rows.map(\.bundleID), ["test.unpinned"])
+        XCTAssertFalse(m.rows[0].isPinned)
+        XCTAssertEqual(h.engine.syncCount, prior)
+        XCTAssertTrue(h.engine.applied.flatMap { $0 }.isEmpty)
+        XCTAssertEqual(h.store.loadPinned(), [pin])
+        XCTAssertTrue(h.store.load().isEmpty)
+        m.setVolume(bundleID: "test.unpinned", volume: 0.4)
+        XCTAssertEqual(h.engine.applied.last?.first?.bundleID, "test.unpinned")
+        h.system.processList = [micOnly]
+        m.refresh()
+        XCTAssertTrue(m.rows.isEmpty) // ongoing route hold does not imply active stream
+        m.setActiveAppsOnly(false)
+        XCTAssertEqual(m.rows.map(\.bundleID), [pin.bundleID])
+        XCTAssertEqual(h.store.load()["test.unpinned"]?.volume, 0.4)
+        XCTAssertEqual(h.store.loadPinned(), [pin])
+        XCTAssertFalse(h.store.loadCustomization().activeAppsOnly)
+    }
+
+    func testActiveOnlyGroupsHelperOutputAndShowsPinnedActiveWithoutChangingRoute() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers]
+        h.system.defaultUID = h.speakers.uid
+        h.system.processList = [
+            .init(processObjectID: 1, pid: 10, bundleID: "com.google.Chrome.helper", displayName: "Chrome", executableName: "Chrome Helper", isProducingAudio: true, responsibleBundleID: "com.google.Chrome"),
+            .init(processObjectID: 2, pid: 11, bundleID: "com.google.Chrome.helper", displayName: "Chrome", executableName: "Chrome Helper", isProducingAudio: true, responsibleBundleID: "com.google.Chrome")
+        ]
+        let m = h.makeModel(pinned: [.init(bundleID: "com.google.Chrome", displayName: "Chrome")])
+        let original = h.engine.applied
+        m.setActiveAppsOnly(true)
+        XCTAssertEqual(m.rows.map(\.bundleID), ["com.google.Chrome"])
+        XCTAssertTrue(m.rows[0].isPinned)
+        XCTAssertEqual(h.engine.applied, original)
+    }
+
+    func testHideDirectionsAndCurrentDefaultPreserveRawRoutesAndPins() {
+        let h = Harness()
+        let shared = OutputDeviceSnapshot(uid: "shared", name: "USB", isVirtual: true)
+        h.system.deviceList = [h.speakers, shared, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        h.system.microphones = [.init(uid: "shared", name: "USB Input", isDefault: false),
+                               .init(uid: "mic", name: "Mic", isDefault: true)]
+        h.system.processList = [h.playing("test.player", "Player")]
+        let m = h.makeModel(pinned: [.init(bundleID: "test.player", displayName: "Player")])
+        m.setOutputDevice(bundleID: "test.player", uid: shared.uid, name: shared.name)
+        let route = h.engine.applied.last
+        let count = h.engine.syncCount
+        m.setDeviceHidden(true, uid: shared.uid, direction: .output)
+        XCTAssertFalse(m.visibleOutputControls.contains { $0.uid == shared.uid })
+        XCTAssertTrue(m.visibleInputDevices.contains { $0.uid == shared.uid })
+        XCTAssertTrue(m.devices.contains { $0.uid == shared.uid })
+        XCTAssertEqual(h.engine.applied.last, route)
+        XCTAssertEqual(h.engine.syncCount, count)
+        XCTAssertEqual(m.appOutputDevices(for: m.rows[0]).first { $0.uid == shared.uid }?.name, "USB (hidden)")
+        XCTAssertEqual(m.rows[0].outputPickerSelection, shared.uid)
+        m.setDeviceHidden(true, uid: shared.uid, direction: .input)
+        XCTAssertFalse(m.visibleInputDevices.contains { $0.uid == shared.uid })
+        m.setDeviceHidden(true, uid: h.speakers.uid, direction: .output)
+        m.setDeviceHidden(true, uid: "mic", direction: .input)
+        XCTAssertTrue(m.visibleOutputControls.contains { $0.uid == h.speakers.uid })
+        XCTAssertTrue(m.visibleInputDevices.contains { $0.uid == "mic" })
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+        m.setOutputDevice(bundleID: "test.player", uid: nil, name: nil)
+        XCTAssertFalse(m.appOutputDevices(for: m.rows[0]).contains { $0.uid == shared.uid })
+        XCTAssertNil(h.store.load()["test.player"])
+        XCTAssertEqual(h.store.loadCustomization().hiddenInputs["shared"], "USB Input")
+        XCTAssertEqual(h.store.loadCustomization().hiddenOutputs["shared"], "USB")
+    }
+
+    func testHiddenUnavailableRemainsManageableAndLeavesFallbackIntact() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        h.system.processList = [h.playing("test.player", "Player")]
+        let m = h.makeModel(pinned: [.init(bundleID: "test.player", displayName: "Player")])
+        m.setOutputDevice(bundleID: "test.player", uid: h.headphones.uid, name: h.headphones.name)
+        m.setDeviceHidden(true, uid: h.headphones.uid, direction: .output)
+        h.system.deviceList = [h.speakers]
+        m.refresh()
+        XCTAssertEqual(m.rows.first?.fallbackNote, "Using system output until Headphones returns.")
+        XCTAssertEqual(h.engine.applied.last?.first?.outputDeviceUID, h.speakers.uid)
+        XCTAssertEqual(m.deviceVisibilityItems(.output).first { $0.uid == h.headphones.uid }?.isConnected, false)
+        XCTAssertEqual(m.appOutputDevices(for: m.rows[0]).first { $0.uid == h.headphones.uid }?.name, "Headphones (hidden, unavailable)")
+        m.setDeviceHidden(false, uid: h.headphones.uid, direction: .output)
+        XCTAssertNil(m.deviceVisibilityItems(.output).first { $0.uid == h.headphones.uid })
+        XCTAssertEqual(h.store.load()["test.player"]?.outputDeviceUID, h.headphones.uid)
+        h.system.deviceList = [h.speakers, h.headphones]
+        m.refresh()
+        XCTAssertTrue(m.visibleOutputControls.contains { $0.uid == h.headphones.uid })
+        XCTAssertEqual(h.engine.applied.last?.first?.outputDeviceUID, h.headphones.uid)
+    }
+
+    func testRestorationIsOptInIndependentAndRespectsManualSelection() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        h.system.microphones = [.init(uid: "mic1", name: "Mic One", isDefault: true),
+                               .init(uid: "mic2", name: "Mic Two", isDefault: false)]
+        let m = h.makeModel()
+        h.system.defaultUID = h.headphones.uid
+        h.system.externallySelectInput("mic2")
+        m.refresh()
+        h.clock.advance(5); m.refresh()
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+        m.setRestorationEnabled(true, direction: .output)
+        XCTAssertEqual(m.restorationTarget(.output)?.uid, h.headphones.uid)
+        XCTAssertNil(m.restorationTarget(.input))
+        h.system.defaultUID = h.speakers.uid
+        h.system.externallySelectInput("mic1")
+        m.refresh()
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        h.clock.advance(1.1); m.refresh()
+        XCTAssertEqual(h.system.outputRequests, [h.headphones.uid])
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+        m.setRestorationEnabled(true, direction: .input)
+        h.system.externallySelectInput("mic2")
+        m.refresh(); h.clock.advance(1.1); m.refresh()
+        XCTAssertEqual(h.system.inputRequests, ["mic1"])
+        m.setSystemOutputDevice(uid: h.speakers.uid)
+        XCTAssertNil(m.restorationTarget(.output))
+        XCTAssertEqual(m.restorationTarget(.input)?.uid, "mic1")
+        XCTAssertEqual(h.system.outputRequests, [h.headphones.uid, h.speakers.uid])
+        h.clock.advance(10); m.refresh()
+        XCTAssertEqual(h.system.outputRequests.count, 2)
+        m.setSystemInputDevice(uid: "mic2")
+        XCTAssertNil(m.restorationTarget(.input))
+        XCTAssertEqual(h.system.inputRequests, ["mic1", "mic2"])
+        XCTAssertNil(h.store.loadCustomization().preferredInput)
+        XCTAssertNil(h.store.loadCustomization().preferredOutput)
+    }
+
+    func testRestorationBoundedAcrossSuccessfulExternalFightsAndRetry() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        let m = h.makeModel()
+        m.setRestorationEnabled(true, direction: .output)
+        for _ in 0..<4 {
+            h.system.defaultUID = h.headphones.uid
+            m.refresh(); h.clock.advance(5); m.refresh()
+        }
+        XCTAssertEqual(h.system.outputRequests, Array(repeating: h.speakers.uid, count: 3))
+        XCTAssertTrue(m.restorationMessages[.output]?.contains("Paused after 3 attempts") == true)
+        h.clock.advance(60); m.refresh()
+        XCTAssertEqual(h.system.outputRequests.count, 3)
+        m.retryRestoration(.output)
+        h.clock.advance(5); m.refresh()
+        XCTAssertEqual(h.system.outputRequests.count, 4)
+        XCTAssertEqual(h.system.defaultUID, h.speakers.uid)
+    }
+
+    func testRestorationMissingReadOnlyRemovedAndSleepDoNotFight() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        h.system.microphones = [.init(uid: "fixed", name: "Fixed", isDefault: true, canSetDefault: false)]
+        let m = h.makeModel()
+        XCTAssertFalse(m.canEnableRestoration(.input))
+        m.setRestorationEnabled(true, direction: .input)
+        XCTAssertNil(m.restorationTarget(.input))
+        m.setRestorationEnabled(true, direction: .output)
+        h.system.deviceList = [h.headphones]
+        h.system.defaultUID = h.headphones.uid
+        m.refresh(); h.clock.advance(5); m.refresh()
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        m.handleSleep()
+        h.system.deviceList = [h.headphones, h.speakers]
+        h.clock.advance(30); m.refresh()
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        m.handleWake()
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        h.clock.advance(1.1); m.refresh()
+        XCTAssertEqual(h.system.outputRequests, [h.speakers.uid])
+        m.setRestorationEnabled(false, direction: .output)
+        h.system.defaultUID = h.headphones.uid
+        h.clock.advance(5); m.refresh()
+        XCTAssertEqual(h.system.outputRequests.count, 1)
+    }
+
+    func testUnverifiedOutputCapabilityDoesNotOptIntoRestorationOrBlockExplicitAttempt() {
+        let h = Harness()
+        let uncertain = OutputDeviceSnapshot(uid: "uncertain", name: "Uncertain", canSetDefault: false)
+        h.system.deviceList = [h.speakers, uncertain]
+        h.system.defaultUID = uncertain.uid
+        let m = h.makeModel()
+        XCTAssertFalse(m.canEnableRestoration(.output))
+        m.setRestorationEnabled(true, direction: .output)
+        XCTAssertNil(m.restorationTarget(.output))
+        m.setSystemOutputDevice(uid: h.speakers.uid)
+        XCTAssertEqual(h.system.outputRequests, [h.speakers.uid])
+        // The driver can reject an explicit attempt, but discovery must not
+        // promote an unverified capability to automatic writes.
+        m.setSystemOutputDevice(uid: uncertain.uid)
+        XCTAssertEqual(h.system.outputRequests, [h.speakers.uid, uncertain.uid])
+        XCTAssertEqual(h.system.defaultUID, h.speakers.uid)
+    }
+
+    func testRestoreFailureIsBoundedAndOtherDirectionUnaffected() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        let m = h.makeModel()
+        m.setRestorationEnabled(true, direction: .output)
+        h.system.failOutputSelection = true
+        h.system.defaultUID = h.headphones.uid
+        m.refresh()
+        for _ in 0..<5 { h.clock.advance(5); m.refresh() }
+        XCTAssertEqual(h.system.outputRequests.count, 3)
+        XCTAssertEqual(h.system.defaultUID, h.headphones.uid)
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+        XCTAssertNotNil(m.restorationTarget(.output))
+    }
+
+    func testUnlockRevokesQueuedAutomaticRestoreBeforeSetterEntry() async {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        let m = h.makeModel(queue: DispatchQueue(label: "test.audio.restore.revocation"))
+        let initial = expectation(description: "initial synthetic devices")
+        let first = m.$systemOutput.sink { if $0.outputDeviceUID == h.speakers.uid { initial.fulfill() } }
+        await fulfillment(of: [initial], timeout: 2)
+        first.cancel()
+        m.setRestorationEnabled(true, direction: .output)
+        h.system.defaultUID = h.headphones.uid
+        let mismatch = expectation(description: "first mismatch observed")
+        let second = m.$restorationMessages.sink { if $0[.output]?.hasPrefix("Waiting to restore") == true { mismatch.fulfill() } }
+        m.refresh()
+        await fulfillment(of: [mismatch], timeout: 2)
+        second.cancel()
+        let entered = expectation(description: "queued restoration preflight")
+        let release = DispatchSemaphore(value: 0)
+        h.system.onOutputAvailability = {
+            entered.fulfill()
+            XCTAssertEqual(release.wait(timeout: .now() + 2), .success)
+        }
+        h.clock.advance(2); m.refresh()
+        await fulfillment(of: [entered], timeout: 2)
+        m.setRestorationEnabled(false, direction: .output)
+        release.signal()
+        await stop(m)
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        XCTAssertEqual(h.system.defaultUID, h.headphones.uid)
+        XCTAssertNil(m.restorationTarget(.output))
+    }
+
+    /// Offscreen QA only, opted in by the private test runner. No app entrypoint,
+    /// real system/engine, microphone visibility, or login registration is used.
+    func testVisualFixtureRendersSettingsAndActiveMixerWithoutHardware() throws {
+        guard let destination = ProcessInfo.processInfo.environment["SOUNDPANE_QA_DIR"] else {
+            throw XCTSkip("Private offscreen visual QA is not requested")
+        }
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones,
+                               .init(uid: "virtual", name: "Virtual Loopback", isVirtual: true)]
+        h.system.defaultUID = h.speakers.uid
+        h.system.microphones = [.init(uid: "mic", name: "Built-in Microphone", isDefault: true, volume: 0.6),
+                               .init(uid: "virtual", name: "Virtual Input", isDefault: false)]
+        h.system.processList = [h.playing("test.fixture.player", "Fixture Player")]
+        let fakeLogin = LaunchAtLogin.Service(status: { .notRegistered }, register: { XCTFail("No registration") }, unregister: { XCTFail("No unregister") })
+        let m = h.makeModel(pinned: [.init(bundleID: "test.fixture.idle", displayName: "Idle Pin")], loginItem: fakeLogin)
+        m.setDeviceHidden(true, uid: "virtual", direction: .output)
+        m.setDeviceHidden(true, uid: "virtual", direction: .input)
+        m.setRestorationEnabled(true, direction: .output)
+        m.setActiveAppsOnly(true)
+        let suite = "SoundpaneIssue10Visual.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: MixerSectionPreference.showOutput)
+        defaults.set(true, forKey: MixerSectionPreference.showInput)
+        defaults.set(false, forKey: MixerSectionPreference.collapseInput)
+        let folder = URL(fileURLWithPath: destination, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let app = NSApplication.shared
+        _ = app
+        func render<V: View>(_ root: V, width: CGFloat, height: CGFloat, name: String, dark: Bool) throws {
+            let hosted = NSHostingView(rootView: root.defaultAppStorage(defaults).environment(\.colorScheme, dark ? .dark : .light))
+            let rect = NSRect(x: 0, y: 0, width: width, height: height)
+            hosted.frame = rect
+            let window = NSWindow(contentRect: rect, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            window.contentView = hosted
+            hosted.layoutSubtreeIfNeeded()
+            hosted.displayIfNeeded()
+            let image = try XCTUnwrap(hosted.bitmapImageRepForCachingDisplay(in: hosted.bounds))
+            hosted.cacheDisplay(in: hosted.bounds, to: image)
+            let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+            XCTAssertGreaterThan(png.count, 1000)
+            try png.write(to: folder.appendingPathComponent(name + ".png"))
+            window.contentView = nil
+            window.close()
+        }
+        try render(SettingsPanel(model: m, initialPage: .devices), width: 900, height: 900, name: "device-settings-dark", dark: true)
+        try render(SettingsPanel(model: m, initialPage: .devices), width: 900, height: 900, name: "device-settings-light", dark: false)
+        try render(MenuBarPanel(model: m), width: ControlCenterMetrics.panelWidth, height: 540, name: "active-mixer-dark", dark: true)
+        XCTAssertEqual(m.rows.map(\.bundleID), ["test.fixture.player"])
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+        XCTAssertTrue(h.engine.applied.flatMap { $0 }.isEmpty)
+    }
+
+    func testAutomaticOutputSkipsIfCompetingDefaultChangesDuringTargetProbe() {
+        let h = Harness()
+        let third = OutputDeviceSnapshot(uid: "third", name: "Third")
+        h.system.deviceList = [h.speakers, h.headphones, third]
+        h.system.defaultUID = h.speakers.uid
+        let m = h.makeModel()
+        m.setRestorationEnabled(true, direction: .output)
+        h.system.defaultUID = h.headphones.uid
+        m.refresh()
+        h.system.onOutputAvailability = {
+            h.system.defaultUID = third.uid
+            h.system.onOutputAvailability = nil
+        }
+        h.clock.advance(1.1); m.refresh()
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        XCTAssertEqual(m.systemOutput.outputDeviceUID, third.uid)
+        h.clock.advance(5); m.refresh()
+        XCTAssertEqual(h.system.outputRequests, [h.speakers.uid])
+    }
+
+    func testAutomaticInputSkipsIfCompetingDefaultChangesDuringTargetProbe() {
+        let h = Harness()
+        h.system.microphones = [.init(uid: "a", name: "First", isDefault: true),
+                               .init(uid: "b", name: "Second", isDefault: false),
+                               .init(uid: "c", name: "Third", isDefault: false)]
+        let m = h.makeModel()
+        m.setRestorationEnabled(true, direction: .input)
+        h.system.externallySelectInput("b")
+        m.refresh()
+        var reads = 0
+        h.system.afterInputDevicesRead = {
+            reads += 1
+            if reads == 2 {
+                h.system.externallySelectInput("c")
+                h.system.afterInputDevicesRead = nil
+            }
+        }
+        h.clock.advance(1.1); m.refresh()
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+        XCTAssertEqual(m.inputDevices.first(where: \.isDefault)?.uid, "c")
+        h.clock.advance(5); m.refresh()
+        XCTAssertEqual(h.system.inputRequests, ["a"])
+    }
+
+    func testCannotEnableRestorationAgainstPreSleepSnapshotWhileWakeRefreshBlocked() async {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        let m = h.makeModel(queue: DispatchQueue(label: "test.audio.wake.restoration"))
+        let initial = expectation(description: "initial synthetic devices")
+        let first = m.$systemOutput.sink { if $0.outputDeviceUID == h.speakers.uid { initial.fulfill() } }
+        await fulfillment(of: [initial], timeout: 2)
+        first.cancel()
+        m.handleSleep()
+        h.system.defaultUID = h.headphones.uid
+        let entered = expectation(description: "wake refresh blocked")
+        let release = DispatchSemaphore(value: 0)
+        h.system.readProcesses = {
+            entered.fulfill()
+            XCTAssertEqual(release.wait(timeout: .now() + 2), .success)
+            return []
+        }
+        m.handleWake()
+        await fulfillment(of: [entered], timeout: 2)
+        XCTAssertEqual(m.systemOutput.outputDeviceUID, h.speakers.uid)
+        XCTAssertFalse(m.canEnableRestoration(.output))
+        m.setRestorationEnabled(true, direction: .output)
+        XCTAssertNil(m.restorationTarget(.output))
+        let fresh = expectation(description: "post-wake default accepted")
+        let token = m.$systemOutput.sink { if $0.outputDeviceUID == h.headphones.uid { fresh.fulfill() } }
+        release.signal()
+        await fulfillment(of: [fresh], timeout: 2)
+        token.cancel()
+        h.system.readProcesses = nil
+        XCTAssertTrue(m.canEnableRestoration(.output))
+        m.setRestorationEnabled(true, direction: .output)
+        XCTAssertEqual(m.restorationTarget(.output)?.uid, h.headphones.uid)
+        await stop(m)
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+    }
+
+    func testCannotEnableRestorationAgainstStaleDefaultDuringManualChange() async {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        let m = h.makeModel(queue: DispatchQueue(label: "test.audio.manual.default"))
+        let initial = expectation(description: "initial synthetic devices")
+        let first = m.$systemOutput.sink { if $0.outputDeviceUID == h.speakers.uid { initial.fulfill() } }
+        await fulfillment(of: [initial], timeout: 2)
+        first.cancel()
+        let entered = expectation(description: "manual change entered")
+        let release = DispatchSemaphore(value: 0)
+        h.system.onSetOutput = {
+            entered.fulfill()
+            XCTAssertEqual(release.wait(timeout: .now() + 2), .success)
+        }
+        m.setSystemOutputDevice(uid: h.headphones.uid)
+        await fulfillment(of: [entered], timeout: 2)
+        XCTAssertFalse(m.canEnableRestoration(.output))
+        m.setRestorationEnabled(true, direction: .output)
+        XCTAssertNil(m.restorationTarget(.output))
+        let finished = expectation(description: "manual choice observed in new snapshot")
+        let token = m.$pendingManualDefaultDirections.dropFirst().sink { if !$0.contains(.output) { finished.fulfill() } }
+        release.signal()
+        await fulfillment(of: [finished], timeout: 2)
+        token.cancel()
+        XCTAssertTrue(m.canEnableRestoration(.output))
+        m.setRestorationEnabled(true, direction: .output)
+        XCTAssertEqual(m.restorationTarget(.output)?.uid, h.headphones.uid)
+        await stop(m)
+        XCTAssertEqual(h.system.outputRequests, [h.headphones.uid])
+    }
+
+    func testRestorePermitRevokedBeforeSetterAndOneUse() {
+        let revoked = DefaultRestorePermit()
+        revoked.cancel()
+        XCTAssertFalse(revoked.take())
+        let allowed = DefaultRestorePermit()
+        XCTAssertTrue(allowed.take())
+        XCTAssertFalse(allowed.take())
+    }
+
+    func testMixerPreferencesSurviveRelaunchWithoutRoutingChanges() {
+        let h = Harness()
+        h.system.deviceList = [h.speakers, h.headphones]
+        h.system.defaultUID = h.speakers.uid
+        let pin = PinnedApp(bundleID: "test.idle", displayName: "Idle")
+        let m = h.makeModel(pinned: [pin])
+        m.setDeviceHidden(true, uid: h.headphones.uid, direction: .output)
+        m.setActiveAppsOnly(true)
+        m.setRestorationEnabled(true, direction: .output)
+        m.shutdown()
+        let reloaded = h.makeModel()
+        XCTAssertTrue(reloaded.mixerCustomization.activeAppsOnly)
+        XCTAssertEqual(reloaded.restorationTarget(.output)?.uid, h.speakers.uid)
+        XCTAssertFalse(reloaded.visibleOutputControls.contains { $0.uid == h.headphones.uid })
+        XCTAssertEqual(reloaded.pinnedApps, [pin])
+        XCTAssertTrue(h.system.outputRequests.isEmpty)
+        XCTAssertTrue(h.system.inputRequests.isEmpty)
+    }
+
     private func stop(_ model: SoundpaneModel) async {
         let stopped = expectation(description: "audio queue stopped")
         model.shutdown { stopped.fulfill() }
@@ -504,6 +961,7 @@ private final class Harness {
 private final class Clock: @unchecked Sendable {
     var date: Date
     init(_ date: Date) { self.date = date }
+    func advance(_ seconds: TimeInterval) { date = date.addingTimeInterval(seconds) }
 }
 
 private final class FakeSystem: SystemAudioProviding {
@@ -529,15 +987,27 @@ private final class FakeSystem: SystemAudioProviding {
     var rejectInputGain = false
     var inputGainRequests: [(String, Double)] = []
 
-    func inputDevices() -> [InputDeviceSnapshot] { microphones }
+    var afterInputDevicesRead: (() -> Void)?
 
-    func setDefaultInputDevice(uid: String) -> Bool {
-        inputRequests.append(uid)
-        guard !failInputSelection, microphones.contains(where: { $0.uid == uid }) else { return false }
+    func inputDevices() -> [InputDeviceSnapshot] {
+        let captured = microphones
+        afterInputDevicesRead?()
+        return captured
+    }
+
+    func defaultInputUID() -> String? { microphones.first(where: \.isDefault)?.uid }
+
+    func externallySelectInput(_ uid: String) {
         microphones = microphones.map {
             .init(uid: $0.uid, name: $0.name, isDefault: $0.uid == uid, volume: $0.volume,
                   canControlVolume: $0.canControlVolume, canSetDefault: $0.canSetDefault)
         }
+    }
+
+    func setDefaultInputDevice(uid: String) -> Bool {
+        inputRequests.append(uid)
+        guard !failInputSelection, microphones.contains(where: { $0.uid == uid && $0.canSetDefault }) else { return false }
+        externallySelectInput(uid)
         return true
     }
 
@@ -550,8 +1020,11 @@ private final class FakeSystem: SystemAudioProviding {
     }
 
 
+    var onOutputAvailability: (() -> Void)?
+
     func outputDeviceIsAvailable(uid: String) -> Bool {
-        deviceList.contains(where: { $0.uid == uid })
+        onOutputAvailability?()
+        return deviceList.contains(where: { $0.uid == uid })
     }
 
     func defaultOutputUID() -> String? { defaultUID }
@@ -580,7 +1053,14 @@ private final class FakeSystem: SystemAudioProviding {
         return true
     }
 
+    var outputRequests: [String] = []
+    var failOutputSelection = false
+    var onSetOutput: (() -> Void)?
+
     func setDefaultOutputDevice(uid: String) -> Bool {
+        onSetOutput?()
+        outputRequests.append(uid)
+        guard !failOutputSelection, deviceList.contains(where: { $0.uid == uid && $0.canSetDefault }) else { return false }
         defaultUID = uid
         return true
     }

@@ -50,6 +50,22 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(SettingsStore(storage: memory).loadPinned(), pins)
     }
 
+    func testMixerCustomizationDefaultsAndDirectionIsolation() {
+        let memory = MemoryStore()
+        let store = SettingsStore(storage: memory)
+        XCTAssertEqual(store.loadCustomization(), MixerCustomization())
+        var preferences = MixerCustomization()
+        preferences.activeAppsOnly = true
+        preferences.setHidden(true, device: .init(uid: "shared", name: "Output"), direction: .output)
+        preferences.setPreferred(.init(uid: "mic", name: "Microphone"), direction: .input)
+        store.saveCustomization(preferences)
+        XCTAssertEqual(SettingsStore(storage: memory).loadCustomization(), preferences)
+        XCTAssertNil(store.loadCustomization().preferredOutput)
+        XCTAssertTrue(store.loadCustomization().hiddenInputs.isEmpty)
+        memory.setData(Data("invalid".utf8), forKey: SettingsStore.customizationKey)
+        XCTAssertEqual(store.loadCustomization(), MixerCustomization())
+    }
+
     func testUserDefaultsRoundTrip() {
         let suite = "SoundpaneTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

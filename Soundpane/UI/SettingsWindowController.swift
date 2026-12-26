@@ -34,19 +34,23 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     window === self.window
   }
 
-  func present(on screen: NSScreen?) {
+  func present(on screen: NSScreen?, page: SoundpaneSettingsPage? = nil) {
     guard let model = AppModelHolder.resolvedModel() else {
       logger.error("Settings presentation requested before model installation")
       return
     }
-    let window = self.window ?? createWindow(model: model)
+    let existing = self.window
+    let window = existing ?? createWindow(model: model, page: page ?? .general)
+    if existing != nil, let page {
+      window.contentView = NSHostingView(rootView: SettingsPanel(model: model, initialPage: page))
+    }
     if !window.isVisible || (screen != nil && window.screen != screen) {
       AppWindowPresentation.centerOnActiveScreen(window, preferredScreen: screen)
     }
     AppWindowPresentation.presentKeyWindow(window)
   }
 
-  private func createWindow(model: SoundpaneModel) -> NSWindow {
+  private func createWindow(model: SoundpaneModel, page: SoundpaneSettingsPage) -> NSWindow {
     let window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 810, height: 640),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -63,7 +67,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       window.titlebarAppearsTransparent = true
       window.titleVisibility = .hidden
     }
-    window.contentView = NSHostingView(rootView: SettingsPanel(model: model))
+    window.contentView = NSHostingView(rootView: SettingsPanel(model: model, initialPage: page))
     window.setContentSize(NSSize(width: 810, height: 640))
     window.isReleasedWhenClosed = false
     window.hidesOnDeactivate = false
