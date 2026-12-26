@@ -52,6 +52,12 @@ The mixer also lets you choose the Mac’s default microphone, adjust input gain
 
 [Watch on YouTube](https://youtu.be/5oogcT6RhPY) · [Watch on the Soundpane site](https://laszlo-farkas.com/apps/soundpane/#demo)
 
+### Soundpane 1.0.20: New mixer controls
+
+[![Watch the Soundpane 1.0.20 demo. The native mixer shows active output apps, with fictional devices and apps.](docs/screenshots/soundpane-1.0.20-new-features.png)](https://youtu.be/_wENX15uy_A)
+
+[Watch on YouTube](https://youtu.be/_wENX15uy_A) · [Watch on the Soundpane site](https://laszlo-farkas.com/apps/soundpane/#new-features-demo)
+
 ## Screenshots
 
 A closer look at Soundpane. Select any image to view it at full size.
