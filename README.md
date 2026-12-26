@@ -48,6 +48,14 @@ The mixer also lets you choose the Mac’s default microphone, adjust input gain
 
 ## Watch the demo
 
+### 18-second trailer
+
+[![Watch the Soundpane 1.0.20 trailer. The native mixer shows pinned apps with fictional devices and levels.](docs/screenshots/soundpane-1.0.20-trailer.png)](https://youtu.be/-_xclTyTEnU)
+
+[Watch on YouTube](https://youtu.be/-_xclTyTEnU) · [Watch on the Soundpane site](https://laszlo-farkas.com/apps/soundpane/#trailer)
+
+### Soundpane overview
+
 [![Watch the Soundpane demo. The mixer shows Chrome and Music volume, microphone levels, and the default input.](docs/screenshots/soundpane-demo-input-controls.jpg)](https://youtu.be/5oogcT6RhPY)
 
 [Watch on YouTube](https://youtu.be/5oogcT6RhPY) · [Watch on the Soundpane site](https://laszlo-farkas.com/apps/soundpane/#demo)
